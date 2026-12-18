@@ -97,10 +97,10 @@ const joints={
 4:[[91,34,-10,79,10,26,28]],
 5:[[134,116,-12,172,111,41,38],[91,24,11,90,7,27,19]],
 6:[[109,224,-11,167,175,48,67],[42,57,7,19,56,28,40]],
-7:[[41,160,-3,32,151,53,138],[129,94,3,155,73,71,112]],
+7:[],
 8:[[67,161,-13,45,214,56,61],[154,72,6,185,97,37,50]],
-9:[[53,10,-16,35,13,24,15],[168,66,-12,186,52,25,23]],
-10:[[49,97,12,20,99,36,19],[112,10,9,115,7,24,14]],
+9:[[168,66,-7,186,52,30,27]],
+10:[],
 11:[[67,121,-13,60,106,17,25],[78,19,14,72,12,14,19]],
 12:[[45,121,11,37,53,37,81],[147,68,-10,141,46,16,24]],
 13:[[55,192,12,27,197,35,30],[143,43,-13,151,43,17,18]],
@@ -142,7 +142,87 @@ function face(c,t){
 
 }
 
+
+// Two independent gallop cycles. Foot trajectories pass through reach,
+// contact, push-off and recovery. The far legs land slightly earlier.
+function kittens(img){
+ const canvas=document.createElement('canvas')
+ canvas.width=1534;canvas.height=614
+ if(canvas.style)canvas.classList.add('padded')
+ const c=canvas.getContext('2d')
+ c.scale(1.3,1.3);c.translate(90,36)
+ const bodies=[
+ new Path2D('M0 50H400V246L304 265L288 282Q265 323 203 323Q166 315 128 300Q70 305 69 268L73 235H0Z'),
+ new Path2D('M400 0H1000V243H910L899 161L852 158L834 122L796 153L769 185Q727 214 675 210Q606 206 578 193Q494 204 506 157L520 123H400Z')]
+ const fore=[[96,23],[79,64],[37,100],[-19,103],[-58,75],[-49,39],[-5,50],[55,38]]
+ const hind=[[-94,42],[-54,51],[1,62],[47,73],[57,90],[10,107],[-49,88],[-87,58]]
+ function position(keys,phase){
+   let u=(phase%1)*8,i=Math.floor(u),f=u-i
+   return [0,1].map(k=>{
+    let a=keys[(i+7)%8][k],b=keys[i][k],d=keys[(i+1)%8][k],e=keys[(i+2)%8][k]
+    return b+.5*f*(d-a+f*(2*a-5*b+4*d-e+f*(3*(b-d)+e-a)))
+   })
+ }
+ function leg(x,y,g,front,far,size){
+  const [tx,ty]=position(front?fore:hind,g+(far?.118:0))
+  const length=Math.hypot(tx,ty),bend=Math.sqrt(Math.max(0,58*58-length*length/4))*(front?-.79:.92)
+  const kx=tx*.5+ty/length*bend,ky=ty*.5-tx/length*bend
+  c.save();c.translate(x,y);c.scale(size,size)
+  const orange=far?'#c86a27':'#e67f25',cream=far?'#ecc08b':'#ffdbab',line=far?'#98481e':'#ac5925'
+  c.lineCap=c.lineJoin='round'
+  function trail(width,color,end=false){
+   c.beginPath();c.moveTo(0,0)
+   if(end)c.quadraticCurveTo(kx*1.38-tx*.19,ky*1.38-ty*.19,tx,ty)
+   else {
+    const t=.39,a=t*(1-t)*2,b=t*t,m=kx*1.38-tx*.19,n=ky*1.38-ty*.19
+    c.quadraticCurveTo(m*t,n*t,m*a+tx*b,n*a+ty*b)
+   }
+   c.strokeStyle=color;c.lineWidth=width;c.stroke()
+  }
+  trail(31,line,true);trail(29,orange,true);trail(43,orange)
+  c.save();c.rotate(Math.atan2(ky,kx))
+  ink(c,'M7 -20 Q25 -6 15 20 L23 20 Q36 1 7 -20','#b85621')
+  c.restore()
+  c.beginPath();c.moveTo(tx*.49+(kx*1.38-tx*.19)*.42,ty*.49+(ky*1.38-ty*.19)*.42);c.quadraticCurveTo(tx*.7+(kx*1.38-tx*.19)*.3,ty*.7+(ky*1.38-ty*.19)*.3,tx,ty)
+  c.strokeStyle=cream;c.lineWidth=28;c.stroke()
+  c.translate(tx,ty)
+  if(!front){const r=ease(-74,-15,tx);c.rotate((1-r)*.47)}
+  c.rotate(.13*Math.sin(g*Math.PI*2))
+  ink(c,'M-12 5Q-6 15 12 14C31 13 30 -9 14 -12Q6 -14 -4 -13',cream,line,1.6)
+  ink(c,'M9 14Q16 10 14 4M18 12Q23 7 20 1',null,line,1.5)
+  c.restore()
+ }
+ function cat(i,g){
+  let x=i?634:163,y=i?153:265,phase=g*2*Math.PI
+  let rise=-10*Math.cos(phase)-6*Math.cos(2*phase)-5
+  c.save();c.fillStyle='rgba(137,88,37,.21)';c.beginPath()
+  c.ellipse(x+25,i?290:400,116+rise,6,0,0,7);c.fill();c.restore()
+  c.save();c.translate(x+5*Math.sin(phase),y+rise);c.rotate(.049*Math.sin(phase));c.translate(-x,-y)
+  let hip=i?[533,158]:[97,258],shoulder=i?[725,172]:[218,282]
+  leg(hip[0]+12,hip[1]+6,g,false,true,1)
+  leg(shoulder[0]+20,shoulder[1]-2,g,true,true,1)
+  if(i)ink(c,'M849 149Q872 171 903 195L924 183L904 145Z','#f3ac36','#c87922',2)
+  c.save();c.clip(bodies[i]);c.drawImage(img,0,0,1000,400);c.restore()
+  if(i){
+    ink(c,'M854 162Q864 187 901 199Q903 208 913 202L928 188L902 155Q890 169 854 162','#f8b53d')
+    for(let n=0;n<5;n++){
+     c.beginPath();c.ellipse(865+n*10,170+n*7,6,4,.65,0,7);c.fillStyle='#d98621';c.fill()
+    }
+  }
+  leg(hip[0],hip[1],g,false,false,1.06)
+  leg(shoulder[0],shoulder[1],g,true,false,1)
+  c.restore()
+ }
+ function frame(t){
+  c.clearRect(-90,-36,1180,473)
+  const u=t>=3?0:t,stride=4*(u/3-Math.sin(2*Math.PI*u/3)*.06)
+  cat(1,stride+.02);cat(0,stride+.29)
+ }
+ return {canvas,frame}
+}
+
 function makeRig(img,id){
+ if(id===7)return kittens(img)
  const W=id===2?550:200,H=id===2?648:240,scale=Math.min(1,960/Math.max(img.naturalWidth,img.naturalHeight))
  const w=Math.round(img.naturalWidth*scale),h=Math.round(img.naturalHeight*scale)
  function layer(){
@@ -196,12 +276,12 @@ function makeRig(img,id){
   let keys=joints[id].map(([x,y,angle,cx,cy,rx,ry],j)=>{
    const u=t-j*.19
    let f=beat(.04,.77,.87,1.54,u)-.65*beat(1.47,2,2.1,2.76,u)
-   if([6,9,11,14,18,20].includes(id))f=Math.sin(u*6.8)*beat(0,.42,1.86,2.78,u)
+   if([6,11,14,18,20].includes(id))f=Math.sin(u*5.25)*beat(0,.42,1.86,2.78,u)
    let dx=0,dy=0
-   if(id===7){dy=-5*(beat(0,.43,.48,1,u)+beat(1.12,1.64,1.7,2.37,u));dx=f*2}
    if(id===21&&j===1){dx=6*beat(.76,1.95,2.34,2.8,u);dy=5*f}
    if(id===2){f=-2.5*beat(.04,.96,1.14,1.97,t)+2.6*beat(1.13,1.94,2.08,2.98,t);dy=f*1.6}
-   let r=-angle*f*Math.PI/180
+   const strength=({0:.67,1:.78,4:.65,5:.58,6:.58,8:.77,11:.5,12:.65,13:.67,14:.65,15:.71,16:.66,17:.74,18:.64,19:.7,20:.66,21:.57,34:.72})[id]||1
+   let r=-angle*strength*f*Math.PI/180
    return {x,y,cx,cy,rx,ry,dx,dy,s:Math.sin(r),c:Math.cos(r)-1}
   })
   let left=beat(.4,.68,.78,1.1,t),right=beat(1.57,1.88,2,2.34,t)
@@ -210,15 +290,18 @@ function makeRig(img,id){
    let x=(ix*step-pw)*W/w,y=(iy*step-ph)*H/h,dx=0,dy=0
    for(let j=0;j<keys.length;j++){
     const b=keys[j],d=((x-b.cx)/b.rx)**2+((y-b.cy)/b.ry)**2
-    let weight=1-ease(.09,1,d)
+    let weight=1-ease(.13,1,Math.sqrt(d))
     if(id===2)weight=1-ease(218,385,y)
     dx+=weight*((x-b.x)*b.c-(y-b.y)*b.s-b.dx)
     dy+=weight*((x-b.x)*b.s+(y-b.y)*b.c-b.dy)
    }
-   if(id===3){
-    const support=ease(164,224,y),foot=ease(81,94,x)
-    dx=-lean*8*(1-support)
-    dy=-(left+right)*1.75*(1-support)+support*5*(left*(1-foot)+right*foot)
+   if(id===3||id===10){
+    const boy=id===10
+    const support=boy?ease(131,212,y):ease(164,224,y)
+    const foot=boy?ease(103,114,x):ease(81,94,x)
+    const stepLeft=boy?right:left,stepRight=boy?left:right
+    dx=lean*(boy?11:-8)*(1-support)
+    dy=-(left+right)*1.5*(1-support)+support*(boy?5.7:5)*(stepLeft*(1-foot)+stepRight*foot)
    }
    grid[n++]=dx*w/W;grid[n++]=dy*h/H
   }
@@ -245,7 +328,7 @@ function makeRig(img,id){
  }
  return {canvas,frame}
 }
-const hosts=[$('.granny'),$('.kiki'),$('.keeper'),cast]
+const hosts=[$('.granny'),$('.kiki'),$('.keeper'),cast,$('.runners')]
 const running=new Set(),states=new Map()
 const observer=new IntersectionObserver(events=>events.forEach(({target,isIntersecting})=>{
  if(isIntersecting)running.add(target)
@@ -258,7 +341,7 @@ function animate(now){
  if(document.hidden||now-last<33)return
  const dt=Math.min(.09,(now-last)/1000);last=now
  for(const host of running){
-  const i=hosts.indexOf(host),el=i===3?actors[current]:host,id=i===3?(alt?(current===14?34:25):current):i
+  const i=hosts.indexOf(host),el=i===3?actors[current]:host,id=i===4?7:i===3?(alt?(current===14?34:25):current):i
   let s=states.get(host)
   if(!s||s.id!==id){
    if(s){s.img.style.opacity='';s.node.remove();states.delete(host)}

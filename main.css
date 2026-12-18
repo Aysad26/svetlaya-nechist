@@ -88,3 +88,7 @@ h1{letter-spacing:-.048em}
 
 
 .hero,#heroes,#world{overflow:clip}
+.runners{position:relative;width:43%;flex:none;pointer-events:none}
+footer .runners img{width:100%;margin:0;display:block;animation:none}
+.runners canvas{position:absolute;width:118%;height:118%;inset:-9%}
+@media(max-width:760px){.runners{width:75%;margin-bottom:8vw}}
