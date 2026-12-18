@@ -3,7 +3,7 @@ const mobile=matchMedia('(max-width:760px)');
 const menu=$('#menu');function menuOpen(v){$('nav').classList.toggle('open',v);menu.setAttribute('aria-expanded',v);menu.textContent=v?'×':'☰'}
 menu.onclick=()=>menuOpen(!$('nav').classList.contains('open'));$('nav').onclick=()=>menuOpen(false)
 let pause=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function motion(){root.classList.toggle('paused',pause);let b=$('#motion');b.textContent=pause?'▶':'Ⅱ';b.setAttribute('aria-label',b.title=pause?'Включить анимацию':'Остановить анимацию')}
+function motion(){root.classList.toggle('paused',pause);let b=$('#motion');b.setAttribute('aria-label',b.title=pause?'Включить анимацию':'Остановить анимацию')}
 motion();$('#motion').onclick=()=>{pause=!pause;motion();depth()}
 $$('.clouds').forEach(el=>{el.innerHTML=[0,1,2,3].map((n)=>'<svg style="top:'+([6,36,13,51][n])+'%;animation-delay:-'+[14,36,66,92][n]+'s"><use href="#cloud"/></svg>').join('')})
 $('.sparkles').innerHTML=[[25,10],[69,43],[26,47],[60,5],[90,8],[6,9],[73,58],[32,65]].map(([x,y],i)=>'<i style="left:'+x+'%;top:'+y+'%;animation-delay:-'+i*.7+'s;color:'+['#e94824','#ef992c','#00675e'][i%3]+'">'+(i%2?'✧':'✦')+'</i>').join('')
@@ -77,39 +77,42 @@ $('#shelf').innerHTML=books.map(([name,slug],i)=>'<a target="_blank" rel="noopen
 function dove(id){
  const layer=(key,d,cls)=>'<clipPath id="'+id+key+'"><path d="'+d+'"/></clipPath><g class="'+cls+'"><image href="dove.webp" width="640" height="470" clip-path="url(#'+id+key+')"/></g>'
  return '<svg viewBox="-35 -50 750 560" role="img" aria-label="Голубица с розой">'+
- layer('far','M497 194L640 0V360H450Q470 225 497 194','farWing')+
- '<path fill="#fae9d8" d="M197 358Q277 296 343 268L388 301 340 370Z"/>'+
- layer('torso','M0 320L212 331Q307 356 376 288L356 234V89H485L502 191 530 210 499 229Q461 259 453 330L500 470H0Z','torso')+
+ layer('far','M502 183L640 0V356H451Q457 259 483 245L521 213Z','farWing')+
+ '<path fill="#fae9d8" d="M182 355Q261 331 345 272Q394 247 411 313L336 373Z"/>'+
+ layer('torso','M0 320L212 331Q274 366 345 347L379 265L356 234V89H485L510 197L526 210L497 226Q461 253 458 296Q453 372 360 406L320 470H0Z','torso')+
  '<image href="rose.webp" x="508" y="194" width="144" height="85"/>'+
- layer('near','M0 0H352V243L378 289Q353 358 221 348L210 310H0Z','nearWing')+'</svg>'
+ layer('near','M0 0H352V243L377 288Q383 336 327 347Q300 352 295 342Q263 352 250 334Q229 339 214 328L210 310H0Z','nearWing')+'</svg>'
 }
 $('.bird').innerHTML=dove('sky')
 map.insertAdjacentHTML('beforeend','<div class="flock" aria-hidden="true">'+dove('water')+'</div>')
 
-// Anatomical parts in illustration coordinates. Only the selected cutout moves.
-const pieces={
-0:[['M0 47L45 51L66 74L49 98L0 108Z',55,81,9],['M0 218L44 133L51 139L28 227Z',45,137,-8]],
-1:[['M0 75L45 64L71 97L86 109L81 168L65 166L54 195H0Z',65,96,4],['M135 82L143 74L174 81L179 117H142Z',150,84,7]],
-3:[['M0 12L44 31L44 39L0 55Z',43,35,18],['M107 33L162 17V57L107 39Z',108,36,-19]],
-4:[['M0 100H52L59 146Q38 199 53 234H0Z',37,210,12],['M60 0H120L102 32L59 45Z',91,34,-8]],
-5:[['M137 107L168 73L204 84V147L148 137Z',146,116,-12],['M70 24L75 0H124L102 26Z',91,24,10]],
-6:[['M105 221Q134 219 142 184L145 118H203V237H105Z',109,224,-10],['M0 20L36 26L45 87L0 97Z',42,57,6]],
-7:[['M0 0H79V242H0Z',41,160,-3],['M79 0H202V240H79Z',129,94,3]],
-8:[['M0 129L59 149L75 154L98 240H0Z',67,161,-9],['M162 19L200 30V145L166 130L158 92Z',161,87,2]],
-9:[['M0 0H56L60 23L0 31Z',53,10,-16],['M160 64L178 72L200 64V28H157Z',168,66,-12]],
-10:[['M0 76L47 82L57 106L0 117Z',49,97,10],['M84 9V0H141V16H120Z',112,10,9]],
-11:[['M49 85L67 93L79 112L76 141L51 132Z',67,121,-13],['M62 12L90 0H55V26Z',78,19,10]],
-12:[['M0 0H80L47 124L33 139H0Z',45,121,10],['M122 22L151 31L150 70L118 85Z',147,68,-7]],
-13:[['M0 143L65 177L57 207L0 226Z',55,192,12],['M138 32L173 32V62L151 56L141 45Z',143,43,-11]],
-14:[['M0 58L60 38L76 79L61 126H0Z',66,70,-7],['M128 79L145 64L154 81L134 85Z',130,79,6]],
-15:[['M122 84L149 77L160 98L139 118L113 110Z',151,91,3]],
-16:[['M139 119L117 25L199 18V122L145 137Z',145,117,11],['M31 0H61L60 29L22 44Z',48,31,-12]],
-17:[['M20 31L91 61L87 72L25 93Z',87,67,-13],['M155 53L200 49V91L151 71Z',155,64,15]],
-18:[['M17 15L86 29L82 57L31 74Z',75,49,-12],['M0 135L22 144L30 196L0 214Z',28,173,16]],
-19:[['M66 0H173V76L138 80L85 65L65 42Z',111,67,-5]],
-20:[['M0 0H96L108 65L91 70H0Z',102,67,-10],['M96 0H149L136 69L119 66Z',124,65,11]],
-21:[['M115 33L151 21L194 42V115L137 123L125 65Z',130,44,7],['M150 115H198V154H150Z',161,125,0]],
-34:[['M0 34H74L74 109Q68 141 72 169L42 189H0Z',68,138,-9],['M127 0H153L149 38L109 45Z',139,34,-9]]
+
+// Joint envelopes in the coordinate system of each illustration.
+// Pivot, angle, centre of influence, horizontal and vertical radii.
+const joints={
+0:[[63,81,12,15,78,58,27],[45,137,-9,14,181,31,55]],
+1:[[78,82,6,40,120,59,93],[151,84,9,160,103,23,30]],
+2:[[258,398,1,297,100,620,340]],
+3:[],
+4:[[91,34,-10,79,10,26,28]],
+5:[[134,116,-12,172,111,41,38],[91,24,11,90,7,27,19]],
+6:[[109,224,-11,167,175,48,67],[42,57,7,19,56,28,40]],
+7:[[41,160,-3,32,151,53,138],[129,94,3,155,73,71,112]],
+8:[[67,161,-13,45,214,56,61],[154,72,6,185,97,37,50]],
+9:[[53,10,-16,35,13,24,15],[168,66,-12,186,52,25,23]],
+10:[[49,97,12,20,99,36,19],[112,10,9,115,7,24,14]],
+11:[[67,121,-13,60,106,17,25],[78,19,14,72,12,14,19]],
+12:[[45,121,11,37,53,37,81],[147,68,-10,141,46,16,24]],
+13:[[55,192,12,27,197,35,30],[143,43,-13,151,43,17,18]],
+14:[[66,70,-8,32,77,44,55],[130,79,10,143,69,21,17]],
+15:[[174,80,7,143,98,35,30]],
+16:[[145,117,11,159,68,34,61],[48,31,-12,48,19,19,23]],
+17:[[87,67,-13,59,69,34,22],[155,64,15,171,70,19,18]],
+18:[[75,49,-12,54,44,29,25],[28,173,16,18,171,21,24]],
+19:[[111,67,-6,111,37,55,47]],
+20:[[102,67,-10,70,32,42,46],[124,65,11,123,31,19,47]],
+21:[[130,44,6,154,75,30,44],[161,125,0,171,128,22,17]],
+34:[[68,138,-10,35,106,44,75],[139,34,-9,142,19,17,21]]
 }
 function ink(c,d,fill,stroke,width=1){
  const p=new Path2D(d)
@@ -118,12 +121,9 @@ function ink(c,d,fill,stroke,width=1){
 }
 function ease(a,b,t){let u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)}
 function beat(a,b,d,e,t){return ease(a,b,t)*(1-ease(d,e,t))}
-function pivot(c,x,y,angle,dx=0,dy=0){c.translate(x+dx,y+dy);c.rotate(angle*Math.PI/180);c.translate(-x,-y)}
-function guardian(c,part,t){
- const lift=beat(.04,.96,1.14,1.97,t),drop=beat(1.13,1.94,2.08,2.98,t)
+function face(c,t){
  const eye=beat(.77,.96,2.06,2.29,t),lip=beat(1,1.35,1.94,2.32,t)
  
- c.save();pivot(c,258,398,-2.25*lift+2.4*drop,0,0);part(0)
  for(const [a,b,x,y,endX,endY,h] of [[275,139,303,116,326,112,62],[357,106,376,97,398,99,46]]){
   if(eye<=0)continue
   c.save();c.translate(a,b)
@@ -139,16 +139,11 @@ function guardian(c,part,t){
   ink(c,'M-'+w+' 0Q0 '+(-15-h)+' '+w+' 0Q0 '+(-15+2.6*h)+' -'+w+' 0','#512c25','#291914',2.8)
   c.restore()
  }
- c.restore()
- part(1)
+
 }
 
-const keeperParts=[
-'M0 0H550V315Q430 266 383 358Q315 343 283 370Q245 405 189 355L129 355L0 359Z',
-'M0 411L39 430Q76 345 143 344Q241 344 251 465L275 527L328 612H385L444 439L430 402L389 394Q378 375 409 333Q460 272 504 347H550V648H0Z'
-]
 function makeRig(img,id){
- const W=id===2?550:200,H=id===2?648:240,scale=Math.min(1,1240/Math.max(img.naturalWidth,img.naturalHeight))
+ const W=id===2?550:200,H=id===2?648:240,scale=Math.min(1,960/Math.max(img.naturalWidth,img.naturalHeight))
  const w=Math.round(img.naturalWidth*scale),h=Math.round(img.naturalHeight*scale)
  function layer(){
   let l=document.createElement('canvas');l.width=w;l.height=h
@@ -163,49 +158,93 @@ function makeRig(img,id){
    }
   }src.restore()
  }
- let base=layer();base.drawImage(src.canvas,0,0,W,H)
- const defs=id===2?keeperParts:pieces[id].map(p=>p[0])
- const layers=defs.map((d,i)=>{
-  let ctx=layer(),p=new Path2D(d)
-  ctx.clip(p);ctx.drawImage(src.canvas,0,0,W,H)
-  if(id!==2||i===0){
-   base.save();base.globalCompositeOperation='destination-out';base.fill(p);base.restore()
-   base.save()
-   if(id===2){
-    base.beginPath();base.rect(0,270,W,200);base.clip()
-   }else{
-    base.clip(p)
-    let [_,x,y]=pieces[id][i];base.beginPath()
-    base.arc(x,y,({1:36,4:36,6:9,8:12,14:55,19:42,34:23}[id]||18),0,7);base.clip()
-   }
-   if(id!==7&&id!==21)base.drawImage(src.canvas,0,0,W,H)
-   base.restore()
-  }
-  return ctx.canvas
- })
- let c=layer()
- function part(i){c.drawImage(layers[i],0,0,W,H)}
+
+ // Each joint contributes to one continuous UV field. No duplicate pixels
+ // around pivots and no hard rectangular cuts through the illustration.
+ const pw=Math.round(w*.09),ph=Math.round(h*.09),width=w+2*pw,height=h+2*ph
+ const result=layer(),canvas=result.canvas
+ canvas.width=width;canvas.height=height
+ if(canvas.style)canvas.classList.add('padded')
+ result.resetTransform();const pixels=result.createImageData(width,height),dst=pixels.data
+ let rest=src.getImageData(0,0,w,h),tail=null
+ if(id===4){
+  // The tail has empty space on either side above its root.
+  // Partition only inside this empty corridor, then lock the root below it.
+  tail=layer();tail.save()
+  tail.clip(new Path2D('M0 94H46L52 122L56 132L55 147L51 155L47 162L43.5 170L38 180L36 186H0Z'))
+  tail.drawImage(src.canvas,0,0,W,H);tail.restore()
+  tail=tail.getImageData(0,0,w,h)
+ }
+ function sample(a,x,y,i){
+  if(x<0||y<0||x>=w-1||y>=h-1){dst[i+3]=0;return}
+  let l=x|0,k=y|0,n=(k*w+l)*4,r=n+w*4
+  let fx=x-l,fy=y-k
+  let p=(1-fx)*(1-fy)*a[n+3],q=fx*(1-fy)*a[n+7],s=(1-fx)*fy*a[r+3],v=fx*fy*a[r+7]
+  const alpha=p+q+s+v
+  dst[i+3]=alpha
+  if(alpha<.5)return
+  for(let j=0;j<3;j++)dst[i+j]=(a[n+j]*p+a[n+4+j]*q+a[r+j]*s+a[r+4+j]*v)/alpha
+ }
+ const step=8,cols=Math.ceil(width/step)+1,rows=Math.ceil(height/step)+1
+ const grid=new Float32Array(cols*rows*2)
  function frame(t){
-  c.clearRect(0,0,W,H)
-  if(t===0||t>=3){c.drawImage(src.canvas,0,0,W,H);return}
-  c.drawImage(base.canvas,0,0,W,H)
+  if(t===0||t>=3){result.clearRect(0,0,width,height);result.putImageData(rest,pw,ph);return}
+  let a=rest.data
   if(id===2){
-   guardian(c,part,t);return}
-  pieces[id].forEach(([,x,y,angle],j)=>{
-   c.save()
+   src.save();src.resetTransform();src.putImageData(rest,0,0);src.restore();face(src,t);a=src.getImageData(0,0,w,h).data
+  }
+  let keys=joints[id].map(([x,y,angle,cx,cy,rx,ry],j)=>{
    const u=t-j*.19
    let f=beat(.04,.77,.87,1.54,u)-.65*beat(1.47,2,2.1,2.76,u)
-   if([3,6,9,11,14,18,20].includes(id))f=Math.sin(u*6.8)*beat(0,.42,1.86,2.78,u)
+   if([6,9,11,14,18,20].includes(id))f=Math.sin(u*6.8)*beat(0,.42,1.86,2.78,u)
    let dx=0,dy=0
    if(id===7){dy=-5*(beat(0,.43,.48,1,u)+beat(1.12,1.64,1.7,2.37,u));dx=f*2}
-   if(id===21&&j===1){dx=9*beat(.76,1.95,2.34,2.8,u);dy=7*f;c.globalAlpha=1-beat(1.4,1.95,2.34,2.8,u)}
-   pivot(c,x,y,angle*f,dx,dy);part(j);c.restore()
+   if(id===21&&j===1){dx=6*beat(.76,1.95,2.34,2.8,u);dy=5*f}
+   if(id===2){f=-2.5*beat(.04,.96,1.14,1.97,t)+2.6*beat(1.13,1.94,2.08,2.98,t);dy=f*1.6}
+   let r=-angle*f*Math.PI/180
+   return {x,y,cx,cy,rx,ry,dx,dy,s:Math.sin(r),c:Math.cos(r)-1}
   })
+  let left=beat(.4,.68,.78,1.1,t),right=beat(1.57,1.88,2,2.34,t)
+  const lean=beat(0,.47,.86,1.44,t)-beat(1.24,1.72,2.14,2.96,t)
+  for(let iy=0,n=0;iy<rows;iy++)for(let ix=0;ix<cols;ix++){
+   let x=(ix*step-pw)*W/w,y=(iy*step-ph)*H/h,dx=0,dy=0
+   for(let j=0;j<keys.length;j++){
+    const b=keys[j],d=((x-b.cx)/b.rx)**2+((y-b.cy)/b.ry)**2
+    let weight=1-ease(.09,1,d)
+    if(id===2)weight=1-ease(218,385,y)
+    dx+=weight*((x-b.x)*b.c-(y-b.y)*b.s-b.dx)
+    dy+=weight*((x-b.x)*b.s+(y-b.y)*b.c-b.dy)
+   }
+   if(id===3){
+    const support=ease(164,224,y),foot=ease(81,94,x)
+    dx=-lean*8*(1-support)
+    dy=-(left+right)*1.75*(1-support)+support*5*(left*(1-foot)+right*foot)
+   }
+   grid[n++]=dx*w/W;grid[n++]=dy*h/H
+  }
+  const swing=beat(.05,.81,.85,1.62,t)-.32*beat(1.6,2.06,2.16,2.98,t)
+  for(let y=0,i=0;y<height;y++){
+   let row=(y>>3)*cols*2,fy=(y%step)/step
+   const ty=(y-ph)*H/h
+   const offset=id===4?(-14*swing*(1-ease(110,182,ty))):0
+   for(let x=0;x<width;x+=step){
+    let n=row+(x>>3)*2,m=n+cols*2
+    let dx=grid[n]*(1-fy)+grid[m]*fy,dy=grid[n+1]*(1-fy)+grid[m+1]*fy
+    let ax=(grid[n+2]*(1-fy)+grid[m+2]*fy-dx)/step,ay=(grid[n+3]*(1-fy)+grid[m+3]*fy-dy)/step
+    for(let k=x;k<Math.min(x+step,width);k++,i+=4,dx+=ax,dy+=ay){
+     let u=k-pw,v=y-ph
+     if(id===4&&ty>90&&ty<182&&u<.36*w){
+      const ti=(v*w+u)*4
+      if(u>=0&&tail.data[ti+3]===0&&a[ti+3]!==0){sample(a,u,v,i);continue}
+      sample(tail.data,u-offset*w/W,v,i)
+     }else sample(a,u+dx,v+dy,i)
+    }
+   }
+  }
+  result.putImageData(pixels,0,0)
  }
- return {canvas:c.canvas,frame}
+ return {canvas,frame}
 }
-
-
 const hosts=[$('.granny'),$('.kiki'),$('.keeper'),cast]
 const running=new Set(),states=new Map()
 const observer=new IntersectionObserver(events=>events.forEach(({target,isIntersecting})=>{
