@@ -1,0 +1,39 @@
+const $=q=>document.querySelector(q), $$=q=>Array.from(document.querySelectorAll(q)), root=document.documentElement;
+const mobile=matchMedia('(max-width:760px)');
+const menu=$('#menu');function menuOpen(v){$('nav').classList.toggle('open',v);menu.setAttribute('aria-expanded',v);menu.textContent=v?'×':'☰'}
+menu.onclick=()=>menuOpen(!$('nav').classList.contains('open'));$('nav').onclick=()=>menuOpen(false)
+let pause=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function motion(){root.classList.toggle('paused',pause);let b=$('#motion');b.textContent=pause?'▶':'Ⅱ';b.setAttribute('aria-label',b.title=pause?'Включить анимацию':'Остановить анимацию')}
+motion();$('#motion').onclick=()=>{pause=!pause;motion();depth()}
+$$('.clouds').forEach(el=>{el.innerHTML=[0,1,2,3].map((n)=>'<svg style="top:'+([6,36,13,51][n])+'%;animation-delay:-'+[14,36,66,92][n]+'s"><use href="#cloud"/></svg>').join('')})
+$('.sparkles').innerHTML=[[27,14],[69,43],[26,47],[60,5],[90,8],[6,9],[73,58],[32,65]].map(([x,y],i)=>'<i style="left:'+x+'%;top:'+y+'%;animation-delay:-'+i*.7+'s;color:'+['#e94824','#ef992c','#00675e'][i%3]+'">'+(i%2?'✧':'✦')+'</i>').join('')
+const layers=$$('[data-depth]');function depth(){for(let el of layers){let r=el.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;let p=(innerHeight-2*r.top-r.height)/(innerHeight+r.height);el.style.setProperty('--y',Math.min(1,Math.max(-1,p))*Number(el.dataset.depth)*(mobile.matches?.38:1)+'px')}}
+let waiting=false;function onScroll(){if(!waiting){waiting=true;requestAnimationFrame(()=>{depth();waiting=false})}}
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);depth()
+const hair=$('.kiki canvas'),source=$('.kiki img'),cx=hair.getContext('2d')
+function breeze(){let w=source.naturalWidth,h=source.naturalHeight;if(!w)return;hair.width=w+36;hair.height=h;hair.style.width=(w+36)/w*100+'%';hair.style.left=-18/w*100+'%';source.style.opacity=0
+let last=0;
+function draw(t){requestAnimationFrame(draw);if(last&&(pause||document.hidden||scrollY>innerHeight||t-last<40))return;last=t;cx.clearRect(0,0,w+36,h);cx.drawImage(source,18,0);for(let y=34;y<565;y+=2){let edge=Math.round(y<125?229-(y-34)*.95:y<260?142:y<348?142+(y-260)*.48:y<430?182-(y-348)*.8:114);let amp=Math.min(1,(y-34)/260);let offset=amp*(Math.sin(t*.0027-y*.011)*9+Math.sin(t*.0016-y*.009)*5);cx.clearRect(0,y,edge+18,2);cx.drawImage(source,0,y,edge,2,18+offset,y,edge-offset,2)}}draw(1)}
+if(source.complete)breeze();else source.onload=breeze
+const n2=n=>String(n).padStart(2,'0'),colors=['#f9b344','#e96640','#97cdbe','#ffd46e','#7cc9be','#ed9978']
+let current=4,alt=false;const cast=$('#cast'),bio=$('#bio')
+let actors=people.map(([name],i)=>{let b=document.createElement('button');b.className='actor';b.style.setProperty('--bg',colors[i%6]);b.innerHTML='<img src="'+i+'.webp" alt="'+name+'">';b.onclick=()=>select(i);cast.append(b);return b})
+function select(i){current=(i+22)%22;alt=false;actors.forEach((b,j)=>{let d=(j-current+33)%22-11,abs=Math.abs(d);b.style.setProperty('--d',Math.max(-3,Math.min(3,d)));b.style.setProperty('--s',[1,.74,.51][abs]||.3);b.style.setProperty('--alpha',abs>2?0:1);b.style.zIndex=5-abs;b.style.pointerEvents=abs>2?'none':'auto';b.setAttribute('aria-hidden',abs>2);b.tabIndex=abs>1?-1:0;b.firstChild.src=''+j+'.webp'})
+let [name,role,copy]=people[current];$('#heroes .controls span').textContent=n2(current+1)+' / 22';bio.innerHTML='<h3>'+name+'</h3><b>'+role+'</b><p>'+copy+'</p>'
+if(current===14||current===8){let btn=document.createElement('button');btn.textContent=current===14?'Увидеть лису':'Позвать голубицу';btn.onclick=()=>{alt=!alt;let fox=current===14;actors[current].firstChild.src=''+(alt?(fox?34:25):current)+'.webp';btn.textContent=alt?(fox?'Вернуть девушку':'Вернуть русалку'):(fox?'Увидеть лису':'Позвать голубицу')};bio.append(btn)}
+if(!pause)bio.animate([{opacity:.1,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:380})}
+function pair(sel,go){let [l,r]=$$(sel+' button');l.onclick=()=>go(-1);r.onclick=()=>go(1)}
+function swipe(el,cb){let x,y;el.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-y))cb(dx<0?1:-1)})}
+select(4);pair('#heroes .controls',d=>select(current+d));swipe(cast,d=>select(current+d))
+const places=[[86,16,'Мост Влюблённых','Здесь Хранитель мирит влюблённых. Он мечтает о морозе, когда люди сами потянутся друг к другу за теплом.'],[42,24,'Река Тура','Летом Руська плавает в Туре. Зимой у русалки вместо хвоста появляются крылья. Присмотритесь к белой голубице!'],[16,76,'Сквер сибирских кошек','Золотые котята так смирно сидят на каменных тумбах. Но стоит зазеваться, и вот уже два рыжих хвоста уносят один чебурек.'],[51,39,'Цветной бульвар','За колесом обозрения отыщите фонтан «Времена года». В первой повести у рыжей девицы есть вопросы ко всем четырём изваяниям.'],[13,17,'Профсоюзный мост','У этого моста тоже есть Хранитель. Зовут его Бродник, и с ним лучше не заводить разговор о бывших возлюбленных.']]
+let pos=0;let pins=places.map(([x,y,name],i)=>{let p=document.createElement('button');p.className='pin';p.style.left=x+'%';p.style.top=y+'%';p.setAttribute('aria-label',name);p.innerHTML='<span>'+(i+1)+'</span>';p.onclick=()=>place(i);$('#map').append(p);return p})
+function place(i,first=false){pos=(i+5)%5;pins.forEach((p,j)=>{p.classList.toggle('active',pos===j);p.setAttribute('aria-pressed',j===pos)});let [x,y,name,desc]=places[pos];$('#place').innerHTML='<h3>'+name+'</h3><p>'+desc+'</p>';let pan=$('.pan');pan.scrollTo({left:pan.scrollWidth*x/100-pan.clientWidth/2,behavior:first||pause?'instant':'smooth'})}
+place(0,true);pair('.location',d=>place(pos+d))
+let page=0,changing=false;function showPage(){let step=mobile.matches?1:2;page-=page%step;$('#page').innerHTML=pages.slice(page,page+step).map((ps,i)=>'<article><b>'+(i?'Светлана Садырина':'Глава первая · Хранитель')+'</b>'+ps.map(p=>'<p>'+p+'</p>').join('')+'<small>'+(page+i+1)+'</small></article>').join('');let [l,r]=$$('#read button');l.disabled=page===0;r.disabled=page+step>=6;$('#read .controls span').textContent=(page+1)+(step>1?'–'+(page+2):'')+' / 6'}
+function flip(d){let next=page+d*(mobile.matches?1:2);if(changing||next<0||next>=6)return;page=next;if(pause)return showPage();changing=true;let t=$('.turn');t.classList.toggle('reverse',d<0);t.classList.add('flipping');setTimeout(showPage,235);setTimeout(()=>{changing=false;t.classList.remove('flipping')},580)}
+showPage();mobile.addEventListener('change',showPage);pair('#read .controls',flip);swipe($('.spread'),flip)
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menuOpen(false);if(!['ArrowLeft','ArrowRight'].includes(e.key))return;let d=e.key==='ArrowRight'?1:-1;if(e.target.closest('#read'))flip(d);if(e.target.closest('#heroes'))select(current+d);if(e.target.closest('#places'))place(pos+d)})
+const books=[['Хранитель Моста влюблённых','hranitel-mosta-vlublennyh-72820127'],['Голубая кровь','golubaya-krov-73493738'],['По следам Кикиморы','po-sledam-kikimory-74697274'],['Бусечка, Кикимора и прочая нечисть','busechka-kikimora-i-prochaia-nechist-75180863']]
+$('#shelf').innerHTML=books.map(([name,slug],i)=>'<a target="_blank" rel="noopener" href="https://www.litres.ru/book/svetlana-sadyrina/'+slug+'/"><img loading="lazy" src="'+(26+i)+'.webp" alt="'+name+'"><strong>'+(i===3?'Сборник из трёх повестей':name)+'</strong><span>Купить на Литрес ↗</span></a>').join('')
+let feather=$('.bird img').cloneNode();feather.alt='';feather.className='feather';$('.bird').append(feather)
+$('#map').insertAdjacentHTML('beforeend','<div class="flock"><img src="32.webp" alt=""></div>')
