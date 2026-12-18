@@ -85,112 +85,159 @@ function dove(id){
 }
 $('.bird').innerHTML=dove('sky')
 map.insertAdjacentHTML('beforeend','<div class="flock" aria-hidden="true">'+dove('water')+'</div>')
-// Local gesture: axis, centre, reach, travel and period in seconds.
-const gestures=[
- [1,.03,.35,.47,.10,.026,3.2],[0,.08,.51,.47,.5,.039,4.7],
- [1,.55,.19,.72,.56,.021,6.6],[0,.43,.13,.56,.37,.025,5.1],
- [0,.14,.29,.26,.38,.048,2.7],[1,.87,.39,.26,.33,.041,3.1],
- [0,.87,.68,.28,.39,.05,2.2],[1,.3,.38,.44,.56,.044,1.7],
- [1,.12,.8,.39,.31,.05,3.6],[0,.52,.09,.55,.39,.027,4.3],
- [1,.46,.23,.55,.39,.021,3.5],[0,.72,.49,.3,.29,.04,2.3],
- [0,.11,.21,.23,.34,.047,3.4],[1,.55,.24,.55,.48,.024,5.7],
- [1,.81,.39,.27,.25,.033,2.8],[0,.55,.16,.51,.31,.021,4.6],
- [0,.82,.59,.28,.43,.049,3.3],[0,.19,.32,.27,.32,.035,3.8],
- [1,.33,.35,.44,.37,.031,3.7],[1,.55,.29,.55,.54,.025,5.6],
- [0,.44,.08,.43,.28,.039,2.4],[0,.56,.14,.6,.35,.028,5.3]
-]
-const visible=new Set(),watch=new IntersectionObserver(entries=>entries.forEach(e=>e.isIntersecting?visible.add(e.target):visible.delete(e.target)))
-const hosts=[$('.granny'),$('.kiki'),$('.keeper'),cast]
-hosts.forEach(el=>watch.observe(el))
-const cache=new WeakMap()
-function prepare(el,id){
- let img=el.querySelector('img')
- if(!img.complete||!img.naturalWidth)return
- let state=cache.get(el)
- if(state&&state.src===img.src)return state
- let board=document.createElement('canvas'),s=Math.min(1,1050/Math.max(img.naturalWidth,img.naturalHeight))
- let w=board.width=Math.round(img.naturalWidth*s),h=board.height=Math.round(img.naturalHeight*s)
- let ctx=board.getContext('2d')
- ctx.drawImage(img,0,0,w,h)
- if(id===12){
-  ctx.save();ctx.scale(w/1300,h/860)
-  for(const [x,y,r] of [[1063,252,11],[1121,236,6]]){
-   ctx.fillStyle='#499159';ctx.beginPath();ctx.ellipse(x,y,r*.79,r,-.42,0,7);ctx.fill()
-   ctx.fillStyle='#102f40';ctx.beginPath();ctx.ellipse(x+1,y,r*.4,r*.89,-.42,0,7);ctx.fill()
-   ctx.fillStyle='white';ctx.beginPath();ctx.arc(x+2,y-3,1.7,0,7);ctx.fill()
-  }ctx.restore()
- }
- let canvas=el.querySelector('canvas')||document.createElement('canvas')
- canvas.width=w;canvas.height=h;canvas.setAttribute('aria-hidden','true')
- el.append(canvas)
- state={canvas,board,w,h,img,src:img.src,c:canvas.getContext('2d')}
- cache.set(el,state);return state
-}
-function blink(c,u){
- if(u<.28||u>.43)return
- c.fillStyle='#b4af50';c.strokeStyle='#352917';c.lineWidth=3.5
- for(let [mask,lid] of [['M275 139 Q300 118 326 111 Q329 144 302 146 Q284 147 275 139','M276 138 Q309 155 325 124'],['M357 106 Q380 97 398 98 Q397 122 382 123 Q365 125 357 106','M358 106 Q381 132 396 108']]){
- c.fill(new Path2D(mask));c.stroke(new Path2D(lid))
- }
-}
-function sigh(c,u){
- let f=(u-.32)/.34
- if(f<0||f>1)return
- c.save();c.translate(412+72*f,158-24*f);c.scale(.48+f,.48+f)
- c.strokeStyle='#fff9e8';c.lineCap='round';c.lineWidth=4;c.globalAlpha=Math.sin(f*Math.PI)
- c.stroke(new Path2D('M0 0 Q28 -2 32 -17 C36 -33 15 -31 21 -20 M9 9 Q30 11 44 0 M17 18 Q32 21 41 18'));c.restore()
-}
-const bell=x=>Math.abs(x)>=1?0:(1-x*x)**2
-function paint(el,id,t){
- let state=prepare(el,id)
- if(!state)return
- let {canvas,board,w,h,img,c}=state
- canvas.hidden=false;img.style.opacity=0
- let [vertical,x,y,rx,ry,travel,duration]=id===34?[0,.22,.59,.37,.4,.05,3.4]:gestures[id]
- let u=(t/duration)%1,phase=u*Math.PI*2
- c.clearRect(0,0,w,h)
- let n=vertical?w:h,m=vertical?h:w,center=(vertical?y:x)*m
- let a=Math.floor(Math.max(0,center-(vertical?ry:rx)*m)),b=Math.round(center),z=Math.ceil(Math.min(m,center+(vertical?ry:rx)*m))
- if(id===2){
-  let k=board.getContext('2d');k.clearRect(0,0,w,h);k.drawImage(img,0,0,w,h);k.save();k.scale(w/550,h/648);blink(k,u);k.restore()
- }
- // Keep both ends of each strip fixed. Move only the joint inside it.
 
- function strip(i,start,len,out,size){
-  if(vertical)c.drawImage(board,i,start,1,len,i,out,1,size)
-  else {c.drawImage(board,start,i,len,1,out,i,size,1)}
- }
- for(let i=0;i<n;i++){
- let f=i/n,weight=bell((f-(vertical?x:y))/(vertical?rx:ry))
- let gesture=Math.sin(phase-(id===1?8:id===0?4:1)*f)
- if(id===2)gesture=1-2*bell((u-.29)/.27)
- if(id===20||id===11)gesture=Math.sin(phase*3)*bell((u-.4)/.39)
- let shift=Math.round(weight*gesture*travel*m)
- if(Math.abs(shift)<.03){strip(i,0,m,0,m);continue}
- if(a)strip(i,0,a,0,a)
- strip(i,a,b-a,a,b-a+shift);strip(i,b,z-b,b+shift,z-b-shift)
- if(z<m)strip(i,z,m-z,z,m-z)
- }
- if(id===2){c.save();c.scale(w/550,h/648);sigh(c,u);c.restore()}
+// Anatomical parts in illustration coordinates. Only the selected cutout moves.
+const pieces={
+0:[['M0 47L45 51L66 74L49 98L0 108Z',55,81,9],['M0 218L44 133L51 139L28 227Z',45,137,-8]],
+1:[['M0 75L45 64L71 97L86 109L81 168L65 166L54 195H0Z',65,96,4],['M135 82L143 74L174 81L179 117H142Z',150,84,7]],
+3:[['M0 12L44 31L44 39L0 55Z',43,35,18],['M107 33L162 17V57L107 39Z',108,36,-19]],
+4:[['M0 100H52L59 146Q38 199 53 234H0Z',37,210,12],['M60 0H120L102 32L59 45Z',91,34,-8]],
+5:[['M137 107L168 73L204 84V147L148 137Z',146,116,-12],['M70 24L75 0H124L102 26Z',91,24,10]],
+6:[['M105 221Q134 219 142 184L145 118H203V237H105Z',109,224,-10],['M0 20L36 26L45 87L0 97Z',42,57,6]],
+7:[['M0 0H79V242H0Z',41,160,-3],['M79 0H202V240H79Z',129,94,3]],
+8:[['M0 129L59 149L75 154L98 240H0Z',67,161,-9],['M162 19L200 30V145L166 130L158 92Z',161,87,2]],
+9:[['M0 0H56L60 23L0 31Z',53,10,-16],['M160 64L178 72L200 64V28H157Z',168,66,-12]],
+10:[['M0 76L47 82L57 106L0 117Z',49,97,10],['M84 9V0H141V16H120Z',112,10,9]],
+11:[['M49 85L67 93L79 112L76 141L51 132Z',67,121,-13],['M62 12L90 0H55V26Z',78,19,10]],
+12:[['M0 0H80L47 124L33 139H0Z',45,121,10],['M122 22L151 31L150 70L118 85Z',147,68,-7]],
+13:[['M0 143L65 177L57 207L0 226Z',55,192,12],['M138 32L173 32V62L151 56L141 45Z',143,43,-11]],
+14:[['M0 58L60 38L76 79L61 126H0Z',66,70,-7],['M128 79L145 64L154 81L134 85Z',130,79,6]],
+15:[['M122 84L149 77L160 98L139 118L113 110Z',151,91,3]],
+16:[['M139 119L117 25L199 18V122L145 137Z',145,117,11],['M31 0H61L60 29L22 44Z',48,31,-12]],
+17:[['M20 31L91 61L87 72L25 93Z',87,67,-13],['M155 53L200 49V91L151 71Z',155,64,15]],
+18:[['M17 15L86 29L82 57L31 74Z',75,49,-12],['M0 135L22 144L30 196L0 214Z',28,173,16]],
+19:[['M66 0H173V76L138 80L85 65L65 42Z',111,67,-5]],
+20:[['M0 0H96L108 65L91 70H0Z',102,67,-10],['M96 0H149L136 69L119 66Z',124,65,11]],
+21:[['M115 33L151 21L194 42V115L137 123L125 65Z',130,44,7],['M150 115H198V154H150Z',161,125,0]],
+34:[['M0 34H74L74 109Q68 141 72 169L42 189H0Z',68,138,-9],['M127 0H153L149 38L109 45Z',139,34,-9]]
 }
-let lastTime=0,clock=0,active
+function ink(c,d,fill,stroke,width=1){
+ const p=new Path2D(d)
+ if(fill){c.fillStyle=fill;c.fill(p)}
+ if(stroke){c.lineCap='round';c.lineWidth=width;c.strokeStyle=stroke;c.stroke(p)}
+}
+function ease(a,b,t){let u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)}
+function beat(a,b,d,e,t){return ease(a,b,t)*(1-ease(d,e,t))}
+function pivot(c,x,y,angle,dx=0,dy=0){c.translate(x+dx,y+dy);c.rotate(angle*Math.PI/180);c.translate(-x,-y)}
+function guardian(c,part,t){
+ const lift=beat(.04,.96,1.14,1.97,t),drop=beat(1.13,1.94,2.08,2.98,t)
+ const eye=beat(.77,.96,2.06,2.29,t),lip=beat(1,1.35,1.94,2.32,t)
+ 
+ c.save();pivot(c,258,398,-2.25*lift+2.4*drop,0,0);part(0)
+ for(const [a,b,x,y,endX,endY,h] of [[275,139,303,116,326,112,62],[357,106,376,97,398,99,46]]){
+  if(eye<=0)continue
+  c.save();c.translate(a,b)
+  const w=endX-a,v=endY-b,m=x-a,k=y-b
+  let lid='M-2 -1Q'+m+' '+(k+eye*h)+' '+(w+1)+' '+(v+eye*8)
+  ink(c,lid+'L'+(w+2)+' '+(v-5)+'Q'+m+' '+(k-4)+' -3 -5Z','#b7b055')
+  ink(c,lid,null,'#302419',3);c.restore()
+ }
+ if(lip>.015){
+  c.save();c.translate(366,169);c.rotate(-.36)
+  ink(c,'M-49 8 Q-49 -7 -28 -7 Q-9 -11 23 -9 Q47 -9 43 7 Q15 3 -47 10Z','#f9ce84')
+  let w=42-30*lip,h=lip*11
+  ink(c,'M-'+w+' 0Q0 '+(-15-h)+' '+w+' 0Q0 '+(-15+2.6*h)+' -'+w+' 0','#512c25','#291914',2.8)
+  c.restore()
+ }
+ c.restore()
+ part(1)
+}
+
+const keeperParts=[
+'M0 0H550V315Q430 266 383 358Q315 343 283 370Q245 405 189 355L129 355L0 359Z',
+'M0 411L39 430Q76 345 143 344Q241 344 251 465L275 527L328 612H385L444 439L430 402L389 394Q378 375 409 333Q460 272 504 347H550V648H0Z'
+]
+function makeRig(img,id){
+ const W=id===2?550:200,H=id===2?648:240,scale=Math.min(1,1240/Math.max(img.naturalWidth,img.naturalHeight))
+ const w=Math.round(img.naturalWidth*scale),h=Math.round(img.naturalHeight*scale)
+ function layer(){
+  let l=document.createElement('canvas');l.width=w;l.height=h
+  let c=l.getContext('2d');c.scale(w/W,h/H);return c
+ }
+ let src=layer();src.drawImage(img,0,0,W,H)
+ if(id===12){
+  src.save();src.scale(W/1300,H/860)
+  for(const [x,y,r] of [[1063,252,11],[1121,236,6]]){
+   for(const [a,b,rx,ry,color] of [[x,y,r*.79,r,'#499159'],[x+1,y,r*.4,r*.89,'#102f40'],[x+2,y-3,1.7,1.7,'white']]){
+    src.fillStyle=color;src.beginPath();src.ellipse(a,b,rx,ry,-.42,0,7);src.fill()
+   }
+  }src.restore()
+ }
+ let base=layer();base.drawImage(src.canvas,0,0,W,H)
+ const defs=id===2?keeperParts:pieces[id].map(p=>p[0])
+ const layers=defs.map((d,i)=>{
+  let ctx=layer(),p=new Path2D(d)
+  ctx.clip(p);ctx.drawImage(src.canvas,0,0,W,H)
+  if(id!==2||i===0){
+   base.save();base.globalCompositeOperation='destination-out';base.fill(p);base.restore()
+   base.save()
+   if(id===2){
+    base.beginPath();base.rect(0,270,W,200);base.clip()
+   }else{
+    base.clip(p)
+    let [_,x,y]=pieces[id][i];base.beginPath()
+    base.arc(x,y,({1:36,4:36,6:9,8:12,14:55,19:42,34:23}[id]||18),0,7);base.clip()
+   }
+   if(id!==7&&id!==21)base.drawImage(src.canvas,0,0,W,H)
+   base.restore()
+  }
+  return ctx.canvas
+ })
+ let c=layer()
+ function part(i){c.drawImage(layers[i],0,0,W,H)}
+ function frame(t){
+  c.clearRect(0,0,W,H)
+  if(t===0||t>=3){c.drawImage(src.canvas,0,0,W,H);return}
+  c.drawImage(base.canvas,0,0,W,H)
+  if(id===2){
+   guardian(c,part,t);return}
+  pieces[id].forEach(([,x,y,angle],j)=>{
+   c.save()
+   const u=t-j*.19
+   let f=beat(.04,.77,.87,1.54,u)-.65*beat(1.47,2,2.1,2.76,u)
+   if([3,6,9,11,14,18,20].includes(id))f=Math.sin(u*6.8)*beat(0,.42,1.86,2.78,u)
+   let dx=0,dy=0
+   if(id===7){dy=-5*(beat(0,.43,.48,1,u)+beat(1.12,1.64,1.7,2.37,u));dx=f*2}
+   if(id===21&&j===1){dx=9*beat(.76,1.95,2.34,2.8,u);dy=7*f;c.globalAlpha=1-beat(1.4,1.95,2.34,2.8,u)}
+   pivot(c,x,y,angle*f,dx,dy);part(j);c.restore()
+  })
+ }
+ return {canvas:c.canvas,frame}
+}
+
+
+const hosts=[$('.granny'),$('.kiki'),$('.keeper'),cast]
+const running=new Set(),states=new Map()
+const observer=new IntersectionObserver(events=>events.forEach(({target,isIntersecting})=>{
+ if(isIntersecting)running.add(target)
+ else {running.delete(target);const state=states.get(target);if(state)state.time=0}
+}))
+hosts.forEach(el=>observer.observe(el))
+let last=0
 function animate(now){
  requestAnimationFrame(animate)
- if(now-lastTime<40)return
- if(!pause)clock+=Math.min(80,now-lastTime)/1000
- lastTime=now
- let el=actors[current],id=alt?(current===14?34:25):current
- if(active!==el||el.dataset.pose!==String(id)){
-  if(active){active.firstChild.style.opacity='';active.querySelectorAll('canvas,svg').forEach(node=>node.remove());cache.delete(active)}
-  active=el;el.dataset.pose=id
-  if(id===25){el.firstChild.style.opacity=0;el.insertAdjacentHTML('beforeend',dove('cast'))}
- }
- for(let [i,host] of hosts.entries()){
-  if(!visible.has(host))continue
-  let node=i===3?el:host,pose=i===3?id:i
-  if(pose===25)continue
-  if(pause&&cache.has(node))continue
-  paint(node,pose,clock)
+ if(document.hidden||now-last<33)return
+ const dt=Math.min(.09,(now-last)/1000);last=now
+ for(const host of running){
+  const i=hosts.indexOf(host),el=i===3?actors[current]:host,id=i===3?(alt?(current===14?34:25):current):i
+  let s=states.get(host)
+  if(!s||s.id!==id){
+   if(s){s.img.style.opacity='';s.node.remove();states.delete(host)}
+   let img=el.querySelector('img')
+   if(!img.complete||!img.naturalWidth)continue
+   let rig=id===25?null:makeRig(img,id)
+   if(!rig)el.insertAdjacentHTML('beforeend',dove('cast'))
+   const node=rig?rig.canvas:el.querySelector('svg')
+   node.setAttribute('aria-hidden','true')
+   if(rig)el.append(node)
+   img.style.opacity=0
+   s={img,id,node,rig,time:0,previous:-1};states.set(host,s)
+  }
+  if(!s.rig||pause&&s.previous>=0)continue
+  let t=Math.min(3,s.time)
+  if(t!==s.previous){s.rig.frame(t);s.previous=t}
+  s.time=(s.time+dt)%5.4
  }
 }
 requestAnimationFrame(animate)
+
