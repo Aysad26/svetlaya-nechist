@@ -25,3 +25,39 @@ section,footer{position:relative;overflow:hidden}.hero{height:clamp(630px,52vw,1
 @keyframes glide{50%{transform:rotateX(53deg) rotate(-8deg)}}@keyframes pass{0%{translate:-500% 15%}45%{translate:20% 65%}100%{translate:1000% -120%}}
 
 @media(max-width:549px){.hero .bird{top:52%;left:45%;width:15%}.heroTitle{top:6%}}
+body:after{opacity:.036}
+h1{letter-spacing:-.048em}
+.heroTitle{z-index:5}
+.keeper img,.granny img,.hero .bird{animation:none}
+.hero .bird{pointer-events:none;transform:rotate(-9deg);animation:soar 5s ease-in-out infinite}
+@keyframes soar{50%{translate:8% -10%;rotate:4deg}}
+@media(min-width:761px){.hero .bird{left:72.4%;top:0;width:10%}.kiki{width:31%;right:-6%;bottom:-10%}.granny{width:41%;left:-12%;bottom:0}}
+@media(min-width:761px) and (max-width:1100px){.kiki{bottom:-2%}.granny{bottom:4%}}
+@media(max-width:549px){.hero{height:clamp(580px,155vw,840px)}.hero .bird{width:20%;left:40%;top:49%}.granny{width:71%;left:-21%}.kiki{width:54%;right:-11%;bottom:-3%}h1{font-size:17.5vw}}
+.bird svg,.flock svg,.actor svg{width:100%;height:auto;overflow:visible}
+.nearWing{transform-origin:342px 310px;animation:beat 1.36s cubic-bezier(.44,.03,.48,.98) infinite}
+.farWing{transform-origin:469px 243px;animation:reach 1.36s -.075s cubic-bezier(.44,.03,.48,.98) infinite}
+@keyframes beat{0%,100%{transform:rotate(9deg)}48%{transform:rotate(-46deg) skewX(9deg) scaleX(.91)}}
+@keyframes reach{0%,100%{transform:rotate(-6deg)}48%{transform:rotate(35deg) scaleX(.93)}}
+.actor svg{height:100%;position:absolute;inset:0}
+.keeper canvas{position:absolute;width:95%;bottom:0;left:5%}
+.actor canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 1px #49291020)}
+.granny canvas,.kiki canvas{position:absolute;width:100%;inset:0;height:100%}
+#map{aspect-ratio:2;isolation:isolate;user-select:none}
+#map>img{height:100%}
+.pin{z-index:2;touch-action:manipulation;transition:scale .22s}
+.pin.active{z-index:5}
+.location{display:none}
+.stops{display:flex;justify-content:center;gap:.6vw;padding:0 2vw 2.4vw}
+.stops button{padding:.75em 1em;border-radius:4em;background:var(--paper);font-size:clamp(12px,1.08vw,21px);font-weight:600}
+.stops span{margin-right:.5em;opacity:.72}
+.stops button.active,.stops button:hover{background:var(--ink);color:var(--paper)}
+.bubble{position:absolute;z-index:4;display:flex;align-items:center;gap:1em;background:var(--paper);padding:1.15em;border-radius:1.4em;width:min(34vw,440px);translate:clamp(35px,3.8vw,56px) -50%;box-shadow:0 8px 26px #432b2240;pointer-events:none;text-align:left;font-size:clamp(13px,1.06vw,18px)}
+.bubble.west{translate:calc(-100% - clamp(35px,3.8vw,56px)) -50%}
+#map .bubble img{width:23%}
+.bubble h3{font-size:1.4em;letter-spacing:-.035em;line-height:1.07}
+#map .bubble p{font-size:1em;line-height:1.38;margin:.55em 0 0}
+.pan{overflow:hidden}
+@media(max-width:960px){.stops,.bubble{display:none}.location{display:flex}.pan{overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y pinch-zoom;cursor:grab}.pan:active{cursor:grabbing}#map{min-width:max(920px,125vw)}#place small{display:block;font-weight:bold;margin-bottom:.6em}.intro p:after{content:" Карту можно двигать влево и вправо."}}
+
+@media(max-width:549px){.hero .bird{left:40%;width:17%;top:calc(55vw + 85px)}.hero{min-height:615px}}
