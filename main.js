@@ -6,7 +6,19 @@ let pause=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function motion(){root.classList.toggle('paused',pause);let b=$('#motion');b.setAttribute('aria-pressed',String(pause));b.setAttribute('aria-label',b.title=pause?'Включить анимацию':'Остановить анимацию')}
 document.body.append($('#motion'));motion();$('#motion').onclick=()=>{pause=!pause;motion();depth()}
 $$('.clouds').forEach(el=>{el.innerHTML=[0,1,2,3].map((n)=>'<svg style="top:'+([6,36,13,51][n])+'%;animation-delay:-'+[14,36,66,92][n]+'s"><use href="#cloud"/></svg>').join('')})
-$('.sparkles').innerHTML=[[25,10],[69,43],[26,47],[60,5],[90,8],[6,9],[73,58],[32,65]].map(([x,y],i)=>'<i style="left:'+x+'%;top:'+y+'%;animation-delay:-'+i*.7+'s;color:'+['#e94824','#ef992c','#00675e'][i%3]+'">'+(i%2?'✧':'✦')+'</i>').join('')
+// Figma • «Голубая кровь», the small gold stars and snow above the roofs.
+const lightDust=[
+ [[25,5,3],[65,55,2],[13,86,3.8],[83,-19,2],[39,62,2.4]],
+ [[31,3,2],[13,42,3],[-16,22,2],[48,67,2.8]],
+ [[40,18,3],[-15,45,2],[7,72,2.5],[39,51,2]]
+]
+function flecks(el,points){
+ el.insertAdjacentHTML('afterbegin','<svg class="skyPrint" viewBox="0 0 1000 1000" aria-hidden="true">'+points.map(([x,y,size,color,dots],i)=>
+  '<g transform="translate('+x+' '+y+')"><path fill="'+color+'" style="animation-delay:-'+i*1.17+'s" transform="scale('+size/47.36+')" d="M 23.68 0 C 25.57 24.48 33.47 38.88 47.36 43.2 C 33.31 45.49 25.41 59.89 23.68 86.4 C 21.95 61.07 14.05 46.67 0 43.2 C 14.21 39.73 22.11 25.33 23.68 0 Z"/>'+
+  dots.map(([a,b,r])=>'<circle cx="'+a+'" cy="'+b+'" r="'+r+'" fill="#fffae9"/>').join('')+'</g>').join('')+'</svg>')
+}
+flecks($('.moon'),[[65,415,22,'#f3cc74',lightDust[0]],[144,228,14,'#fff9e7',lightDust[1]],[88,613,11,'#fff9e7',lightDust[2]]])
+flecks($('.sun'),[[897,468,20,'#fff9e7',lightDust[0]],[767,145,13,'#fff9e7',lightDust[2]]])
 const layers=$$('[data-depth]');function depth(){if(innerWidth<=960){const btn=$('#motion'),r=btn.getBoundingClientRect();btn.classList.toggle('reading',Array.from(document.querySelectorAll('#world .text,#bio > *, .location,#read .spread,#shelf')).some(el=>{let b=el.getBoundingClientRect();return b.right>r.left-10&&b.top<r.bottom+12&&b.bottom>r.top-12}))}else $('#motion').classList.remove('reading');if(pause)return;for(let el of layers){let r=el.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;let p=(innerHeight-2*r.top-r.height)/(innerHeight+r.height);el.style.setProperty('--y',Math.min(1,Math.max(-1,p))*Number(el.dataset.depth)*(mobile.matches?.38:1)+'px')}}
 let waiting=false;function onScroll(){if(!waiting){waiting=true;requestAnimationFrame(()=>{depth();waiting=false})}}
 addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);depth()
@@ -19,7 +31,7 @@ const n2=n=>String(n).padStart(2,'0')
 const requestedHero=Number(new URLSearchParams(location.search).get('hero'))
 let current=Number.isInteger(requestedHero)&&requestedHero>=1&&requestedHero<=people.length?requestedHero-1:0,alt=false
 const cast=$('#cast'),bio=$('#bio')
-const portraitURL=i=>i===0?'sled.webp':i+'.webp'
+const portraitURL=i=>i===0?'sled.webp':i===1?'kikimora.webp':i+'.webp'
 const actors=people.map(([name],i)=>{
  const b=document.createElement('button')
  b.className='actor';b.dataset.hero=i
@@ -89,7 +101,7 @@ function place(i,first=false){
  let [x,y]=pinCoords[pos],[,,name,desc]=places[pos]
  bubble.classList.toggle('west',x>55)
  bubble.style.left=x+'%';bubble.style.top=([23,17,77,50,48][pos])+'%'
- bubble.innerHTML='<img alt="" src="'+guides[pos]+'.webp"><div><h3>'+name+'</h3><p>'+desc+'</p></div>'
+ bubble.innerHTML='<img alt="" src="'+portraitURL(guides[pos])+'"><div><h3>'+name+'</h3><p>'+desc+'</p></div>'
  $('#place').innerHTML='<small>'+n2(pos+1)+' / 05</small><h3>'+name+'</h3><p>'+desc+'</p>'
  pan.scrollTo({left:pan.scrollWidth*x/100-pan.clientWidth/2,behavior:first||pause?'instant':'smooth'})
  if(!pause&&!first)bubble.animate([{opacity:0,scale:.94},{opacity:1,scale:1}],{duration:280,easing:'ease-out'})
@@ -142,7 +154,9 @@ $('.bird').innerHTML=dove('sky')
 map.insertAdjacentHTML('beforeend','<div class="flock" aria-hidden="true">'+dove('water')+'</div>')
 
 
-const hosts=[$('.granny'),$('.kiki'),$('.keeper'),cast,$('.runners'),actors[7],actors[0],actors[9],actors[10]]
+// Each portrait has a separate clock. Only the hero section, the runners,
+// and the portraits inside the visible part of the gallery need a canvas.
+const scenes=new Map([[$('.granny'),0],[$('.kiki'),1],[$('.keeper'),2],[$('.runners'),7]])
 document.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))root.classList.add('navigating')},true)
 window.addEventListener('load',onScroll)
 const running=new Set(),states=new Map()
@@ -150,41 +164,62 @@ const observer=new IntersectionObserver(events=>events.forEach(({target,isInters
  if(isIntersecting)running.add(target)
  else running.delete(target)
 }))
-hosts.forEach(el=>observer.observe(el))
+for(const el of [...scenes.keys(),cast])observer.observe(el)
+function release(el){
+ const s=states.get(el)
+ if(!s)return
+ s.img.style.opacity=''
+ s.node.remove()
+ if(s.rig)s.node.width=1
+ states.delete(el)
+}
+function play(el,id,now,dt,distance=-1){
+ const gallery=distance>=0,focus=distance===0,side=distance>0
+ let s=states.get(el)
+ if(s&&s.id!==id){release(el);s=null}
+ // Promote an approaching portrait without rewinding its pose.
+ if(!s||(focus&&s.small)||(id===1&&(s.view!==innerWidth||s.ratio!==devicePixelRatio))){
+  const img=el.querySelector('img')
+  if(!img.complete||!img.naturalWidth)return
+  const size=Math.max(el.clientHeight,el.clientWidth)
+  const resolution=side?Math.max(260,Math.min(460,Math.ceil(size*(distance===1?1.03:.78)))):Math.max(490,Math.min(850,Math.ceil(size*Math.min(2,1.36*devicePixelRatio))))
+  const special=[1,7,9,10,11,24,25].includes(id)
+  const rig=id===25?null:makeRig(img,id,resolution,id===1?img.clientHeight*devicePixelRatio:0)
+  const time=s?s.time:(!pause&&side?(id*.831+distance*.22)%3:0)
+  if(s)release(el)
+  if(!rig)el.insertAdjacentHTML('beforeend',dove('cast'))
+  const node=rig?rig.canvas:el.querySelector('svg')
+  node.setAttribute('aria-hidden','true')
+  if(rig)el.append(node)
+  img.style.opacity=0
+  s={img,id,node,rig,time,view:innerWidth,ratio:devicePixelRatio,small:side&&!special,previous:-1,stamp:0}
+  states.set(el,s)
+ }
+ if(!s.rig||(pause&&s.previous>=0))return
+ // Only the two portraits outside the carousel have a breathing rest.
+ // The three-second animation endpoints match. The lock waves and the
+ // kittens' stride use periodic curves that continue through that boundary.
+ const continuous=gallery||id===7||id===1
+ const speed=id===7?1:id===1?.79:gallery?(1-(id%4)*.045)*(side?.86:1):1
+ if(!pause&&s.previous>=0)s.time=(s.time+dt*speed)%(continuous?3:5.4)
+ // Stagger the cost of the peripheral drawings while their clocks keep going.
+ const interval=side?(distance===1?47:69):29
+ if(now-s.stamp<interval&&s.previous>=0)return
+ const t=continuous?s.time:Math.min(3,s.time)
+ if(t!==s.previous){s.rig.frame(t);s.previous=t;s.stamp=now}
+}
 let last=0
 function animate(now){
  requestAnimationFrame(animate)
- if(document.hidden||now-last<32)return
- const dt=Math.min(.09,(now-last)/1000);last=now
- for(const host of running){
-  const i=hosts.indexOf(host),el=i===3?actors[current]:host
-  const id=[0,1,2,alt?(current===14?34:25):current,7,7,24,9,10][i]
-  const standalone=i===3&&[0,7,9,10].includes(current)
-  let s=states.get(host)
-  if(s&&(s.id!==id||standalone)){
-   s.img.style.opacity='';s.node.remove();states.delete(host);s=null
-  }
-  if(standalone||host.getAttribute('aria-hidden')==='true'&&i>=5)continue
-  if(!s){
-   const img=el.querySelector('img')
-   if(!img.complete||!img.naturalWidth)continue
-   // Keep full detail on Retina screens; scale the CPU resampler to the
-   // rendered size on smaller screens to protect the animation frame rate.
-   const resolution=Math.max(490,Math.min(850,Math.ceil(Math.max(el.clientHeight,el.clientWidth)*Math.min(2,1.36*devicePixelRatio))))
-   const rig=id===25?null:makeRig(img,id,resolution)
-   if(!rig)el.insertAdjacentHTML('beforeend',dove('cast'))
-   const node=rig?rig.canvas:el.querySelector('svg')
-   node.setAttribute('aria-hidden','true')
-   if(rig)el.append(node)
-   img.style.opacity=0
-   s={img,id,node,rig,time:0,previous:-1};states.set(host,s)
-  }
-  if(!s.rig||pause&&s.previous>=0)continue
-  const still=i>=6&&el!==actors[current]
-  if(still)s.time=0
-  const t=still?0:Math.min(3,s.time)
-  if(t!==s.previous){s.rig.frame(t);s.previous=t}
-  if(!pause&&!still)s.time=(s.time+dt)%(s.id===7?3:5.4)
+ if(document.hidden)return
+ const dt=Math.min(.14,(now-last)/1000);last=now
+ for(const [el,id] of scenes)if(running.has(el))play(el,id,now,dt)
+ if(!running.has(cast))return
+ for(let j=0;j<actors.length;j++){
+  const el=actors[j],delta=Math.abs(j-current),d=Math.min(delta,actors.length-delta)
+  if(d>(innerWidth<=960?1:2)){release(el);continue}
+  const id=d===0&&alt?(j===14?34:25):j===0?24:j
+  play(el,id,now,dt,d)
  }
 }
 requestAnimationFrame(animate)

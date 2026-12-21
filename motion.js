@@ -2,7 +2,6 @@
 // Pivot, angle, centre of influence, horizontal and vertical radii.
 const joints={
 0:[[63,81,12,15,78,58,27],[45,137,-9,14,181,31,55]],
-1:[[78,82,6,40,120,59,93],[151,84,9,160,103,23,30]],
 2:[[258,398,1,297,100,620,340]],
 3:[],
 4:[[91,34,-10,79,10,26,28]],
@@ -136,7 +135,6 @@ function kittens(img){
 // Lids use the eye's own axis, height, complexion and line colour.
 const portraits={
  0:[.84,.18,'#ffbe89',[[241,92,266,88,13],[277,85,294,82,11]],[298,103,23,2.4]],
- 1:[1.14,.28,'#edbb8f',[[329,58,348,66,5.6],[358,67,369,62,4.7]],[334,80,17,2.5]],
  3:[.67,.09,'#e6aa73',[[92,162,112,166,10],[128,168,145,176,9]],[137,189,19,3.8]],
  4:[.87,.33,'#f47925',[[181,106,233,104,26],[261,99,303,95,24]],[248,124,23,-2]],
  5:[1.32,.08,'#36271f',[[105,163,145,139,23],[185,166,230,198,26]],[146,197,36,-4]],
@@ -194,7 +192,7 @@ function expression(c,id,t,w,h){
  }
  eyes.forEach((eye,n)=>{
   if(id===5){if(!n)pugBlink(c,blink);return}
-   if((id===1||id===17)&&n===1)return
+   if(id===17&&n===1)return
   lid(c,eye,blink,skin,![3,4,5,12,15,16,19,34].includes(id),id===5?'#120f0c':id===17?'#272623':id===12?'#24345b':'#30201b')
  })
  c.restore();return true
@@ -691,7 +689,100 @@ function pugBlink(c,b){
   c.restore()
  }
 }
-function makeRig(img,id,limit=850){
+// Kikimora — two native plates from the approved «По следам Кикиморы»,
+// 809 × 1506. Sections follow the air between locks in the original.
+// Rows in each section give y and the left and right limits of the curl.
+// Negative reach bends a horizontal lock along its length (from the right).
+const tresses=[
+ // Wind along the crown, then down the left edge.
+ [-13,.34,[[28,380,511],[60,386,511],[62,386,438],[83,388,409],[87,388,399]]],
+ [-9,1.42,[[106,337,403],[114,337,398],[122,337,388],[130,337,383]]],
+ [18,.38,[[170,106,246],[198,106,209],[259,106,181]]],
+ [14,.87,[[344,21,111],[354,21,97],[370,20,78],[406,20,59]]],
+ [19,1.39,[[361,84,178],[376,77,144],[398,64,111],[430,42,90],[482,42,82]]],
+ [-12,2.2,[[502,0,101],[518,0,93],[535,0,74],[541,0,72]]],
+ [23,1.7,[[537,27,125],[566,25,117],[610,13,98],[649,12,63]]],
+ [36,.83,[[649,0,170],[674,0,137],[706,0,96],[745,0,87],[777,0,84],[833,0,71]]],
+ [27,1.58,[[832,14,135],[890,0,135],[948,0,103],[970,0,94],[980,0,87],[983,0,77]]],
+ [33,1.34,[[890,114,185],[918,108,186],[941,106,176],[977,91,151],[982,83,147],[1015,42,123],[1067,44,120]]],
+ [54,.67,[[915,186,268],[936,184,268],[957,171,264],[983,144,248],[1017,128,216],[1058,115,209],[1180,94,236]]],
+ [30,.19,[[916,269,316],[956,267,316],[985,250,316],[1017,214,309],[1051,209,285],[1069,211,274]]],
+ [22,1.01,[[776,356,410],[795,342,409],[813,327,394],[844,311,372],[894,309,374]]],
+ // Separate filaments outside the cheek and in front of the jacket.
+ [19,1.81,[[193,756,807],[217,741,807],[246,734,805],[304,735,804],[330,721,804],[334,717,803],[335,718,802]]],
+ [20,.26,[[425,662,697],[442,660,707],[470,665,719],[494,666,719],[521,667,718],[560,688,721]]],
+ [11,1.31,[[425,698,777],[442,708,778],[470,720,778],[494,720,777],[518,719,779]]]
+]
+function greenHair(img,displayPixels){
+ const w=809,h=1506,px=73,py=136
+ const c=surface(w+2*px,h+2*py),plate=surface(w,h)
+ // Keep the master at its native resolution. On small screens antialias
+ // ink contours before the browser composites the scaled portrait.
+ const k=displayPixels&&displayPixels<h*.54?Math.min(1,displayPixels*1.65/h):1
+ const output=k===1?c:surface(Math.round(c.canvas.width*k),Math.round(c.canvas.height*k))
+ if(output.canvas.style)output.canvas.classList.add('padded','hair')
+ if(output!==c){output.imageSmoothingQuality='medium';output.globalCompositeOperation='copy'}
+ plate.drawImage(img,0,0,w,h)
+ const body=plate.getImageData(0,0,w,h),base=new Uint32Array(body.data.buffer)
+ const curls=tresses.map(([amplitude,delay,rows])=>{
+  const x0=Math.min(...rows.map(p=>p[1])),y0=rows[0][0]
+  const width=Math.max(...rows.map(p=>p[2]))-x0+1,height=rows[rows.length-1][0]-y0+1
+  const layer=surface(width,height),part=layer.createImageData(width,height)
+  const dst=new Uint32Array(part.data.buffer)
+  // Move each original pixel exactly once. No residue on the resting plate.
+  let i=1
+  for(let y=y0;y<y0+height;y++){
+   if(y>rows[i][0])i++
+   const [ay,ax,ar]=rows[i-1],[by,bx,br]=rows[i],u=(y-ay)/(by-ay)
+   const left=Math.round(ax+(bx-ax)*u),right=Math.round(ar+(br-ar)*u)
+   for(let x=left;x<=right;x++){
+    let idx=w*y+x
+    dst[(y-y0)*width+x-x0]=base[idx];base[idx]=0
+   }
+  }
+  layer.putImageData(part,0,0)
+  return {x0,y0,width,height,amplitude,delay,img:layer.canvas}
+ })
+ plate.putImageData(body,0,0)
+ function strand(lock,wind){
+  const {x0,y0,width,height,amplitude,delay,img}=lock,across=amplitude<0
+  const span=across?width:height,section=12
+  function displacement(j){
+   // A travelling bend. The anchor and its first derivative stay fixed.
+   const s=across?Math.max(0,1-j/(span*(y0===502?.72:.85))):j/span
+   const q=Math.max(0,(s-.065)/.935),a=wind-delay-1.42*q
+   return amplitude*q*q*(1.85-.85*q)*(.76*Math.sin(a)+.24*Math.sin(a*2+delay-.55))
+  }
+  let d=displacement(0)
+  for(let j=0;j<span;j+=section){
+   const b=Math.min(section,span-j),next=displacement(j+b),m=(next-d)/b
+   if(across){
+    c.setTransform(1,m,0,1,px+x0+j,py+y0+d)
+    c.drawImage(img,j,0,b,height,0,0,b,height)
+   }else{
+    c.setTransform(1,0,m,1,px+x0+d,py+y0+j)
+    c.drawImage(img,0,j,width,b,0,0,width,b)
+   }
+   d=next
+  }
+ }
+ function frame(t){
+  const u=t%3,wind=u*Math.PI*2/3
+  c.resetTransform();c.clearRect(0,0,c.canvas.width,c.canvas.height)
+  c.drawImage(plate.canvas,px,py)
+  for(const curl of curls)strand(curl,wind)
+  c.setTransform(1,0,0,1,px,py)
+  const close=beat(.87,1.01,1.113,1.31,u)
+  lid(c,[678,118,715,126,10],close,'#ffcb94',false)
+  lid(c,[736,129,756,126,9],close,'#f8bc85',false)
+  shine(c,665,585,12,beat(1.37,1.63,1.69,1.98,u))
+  c.resetTransform()
+  if(output!==c)output.drawImage(c.canvas,0,0,output.canvas.width,output.canvas.height)
+ }
+ return {canvas:output.canvas,frame}
+}
+function makeRig(img,id,limit=850,displayPixels){
+ if(id===1)return greenHair(img,displayPixels)
  if(id===9||id===10)return parkPortrait(img,id)
  if(id===11)return applause(img)
  if(id===24)return winter(img)
@@ -818,10 +909,7 @@ function makeRig(img,id,limit=850){
    }
    // Extra motion is local to the anatomical landmark. The feet,
    // wrists in contact with objects, and objects on the bench stay registered.
-   if(id===1){
-    const gust=1-ease(10,109,x)
-    dx+=gust*(1-ease(129,194,y))*Math.sin(7.5*t-.059*y)*writing*5
-   }
+
    if(id===5){
     // Turn the rose, muzzle and eyes together about the neck.
     const nod=engage*(1-ease(101,157,y)),angle=.162*nod
