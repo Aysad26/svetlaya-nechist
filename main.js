@@ -34,7 +34,7 @@ function select(i){
  actors.forEach((b,j)=>{
   let d=(j-current+count+mid)%count-mid,abs=Math.abs(d)
   b.style.setProperty('--d',Math.max(-3,Math.min(3,d)))
-  b.style.setProperty('--pos',Math.sign(d)*([0,.93,1.58][abs]||2.35))
+  b.style.setProperty('--pos',Math.sign(d)*([0,.92,1.55][abs]||2.35))
   b.style.setProperty('--s',[1,.74,.51][abs]||.3);b.style.setProperty('--alpha',abs>2?0:1)
   b.style.zIndex=5-abs;b.style.pointerEvents=abs>2?'none':'auto'
   b.setAttribute('aria-hidden',abs>2);b.setAttribute('aria-current',abs===0)
@@ -141,7 +141,7 @@ $('.bird').innerHTML=dove('sky')
 map.insertAdjacentHTML('beforeend','<div class="flock" aria-hidden="true">'+dove('water')+'</div>')
 
 
-const hosts=[$('.granny'),$('.kiki'),$('.keeper'),cast,$('.runners'),actors[7],actors[0]]
+const hosts=[$('.granny'),$('.kiki'),$('.keeper'),cast,$('.runners'),actors[7],actors[0],actors[9],actors[10]]
 document.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))root.classList.add('navigating')},true)
 window.addEventListener('load',onScroll)
 const running=new Set(),states=new Map()
@@ -157,8 +157,8 @@ function animate(now){
  const dt=Math.min(.09,(now-last)/1000);last=now
  for(const host of running){
   const i=hosts.indexOf(host),el=i===3?actors[current]:host
-  const id=[0,1,2,alt?(current===14?34:25):current,7,7,24][i]
-  const standalone=i===3&&(current===0||current===7)
+  const id=[0,1,2,alt?(current===14?34:25):current,7,7,24,9,10][i]
+  const standalone=i===3&&[0,7,9,10].includes(current)
   let s=states.get(host)
   if(s&&(s.id!==id||standalone)){
    s.img.style.opacity='';s.node.remove();states.delete(host);s=null
@@ -167,7 +167,10 @@ function animate(now){
   if(!s){
    const img=el.querySelector('img')
    if(!img.complete||!img.naturalWidth)continue
-   const rig=id===25?null:makeRig(img,id)
+   // Keep full detail on Retina screens; scale the CPU resampler to the
+   // rendered size on smaller screens to protect the animation frame rate.
+   const resolution=Math.max(490,Math.min(850,Math.ceil(Math.max(el.clientHeight,el.clientWidth)*Math.min(2,1.36*devicePixelRatio))))
+   const rig=id===25?null:makeRig(img,id,resolution)
    if(!rig)el.insertAdjacentHTML('beforeend',dove('cast'))
    const node=rig?rig.canvas:el.querySelector('svg')
    node.setAttribute('aria-hidden','true')
@@ -176,7 +179,7 @@ function animate(now){
    s={img,id,node,rig,time:0,previous:-1};states.set(host,s)
   }
   if(!s.rig||pause&&s.previous>=0)continue
-  const still=i===6&&current!==0
+  const still=i>=6&&el!==actors[current]
   if(still)s.time=0
   const t=still?0:Math.min(3,s.time)
   if(t!==s.previous){s.rig.frame(t);s.previous=t}
