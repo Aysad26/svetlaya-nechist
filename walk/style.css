@@ -201,7 +201,7 @@ h1{font-size:6.9vh;top:calc(var(--top) + 61px)}.startblock{bottom:calc(var(--bot
 .toy svg{width:100%;height:100%;display:block;pointer-events:none}
 .toy .photo{position:relative;width:100%;aspect-ratio:1.94;border:2px solid var(--ink);border-radius:14px;isolation:isolate;overflow:hidden}
 .snapshot{display:grid;width:100%;aspect-ratio:1.5;grid-template-columns:repeat(3,1fr);overflow:hidden;border-radius:12px;border:2px solid}
-.snapshot button{background:url(town/entry.webp) no-repeat;background-size:300% 200%;box-shadow:inset 0 0 0 1.5px var(--paper);transition:box-shadow .2s;border:0;border-radius:0}
+.snapshot button{background:#f9e6b5 url(town/span.webp) no-repeat;background-size:300% 200%;box-shadow:inset 0 0 0 1.5px var(--paper);transition:box-shadow .2s;border:0;border-radius:0}
 .snapshot button[aria-pressed=true]{box-shadow:inset 0 0 0 5px var(--red);filter:brightness(1.1)}
 .sample button,.sample button:disabled{opacity:1;filter:none;box-shadow:none}
 .pipeline{display:flex;align-items:center;width:100%;border-radius:15px;background:#eee7d2;overflow:hidden}
@@ -221,7 +221,7 @@ h1{font-size:6.9vh;top:calc(var(--top) + 61px)}.startblock{bottom:calc(var(--bot
 .park{background:#f2d99e url(town/cats.webp) center/contain no-repeat}
 .photo button:not(.ball){position:absolute;translate:-50% -50%;width:17%;min-width:43px;aspect-ratio:1;background:transparent;border:0;padding:0;color:#eee2c0}
 .photo button.lit{color:#ffd326;cursor:default;filter:drop-shadow(0 0 5px #ffe85f)}
-.quay button.lit:before{content:'';position:absolute;inset:-12%;background:radial-gradient(#fff7c1 5%,#ffce30a6 35%,transparent 67%);z-index:-1}
+.quay button.lit:before{content:'';position:absolute;inset:-12%;background:#ffd52669;border-radius:50%;z-index:-1}
 .park button svg{width:66%;height:66%;margin:auto;transition:transform .26s}
 .park button.lit svg{transform:scale(1.25) translateY(-10%)}
 .park button.lit:after{content:'✓';position:absolute;top:-23%;left:35%;background:#00695e;border-radius:50%;color:white;font-size:.7em;font-weight:800;width:1.6em;line-height:1.6}

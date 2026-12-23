@@ -30,9 +30,10 @@ const Activities=(()=>{
  }
  function postcard(box,win,hint){
   let order=[4,2,1,3,0,5],picked=-1,view=false;
-  const descriptions=['небо и берёза','вершина моста','тросы и облака','левый фонарь','настил моста','правый фонарь'];
+  const descriptions=['солнце и левые ванты','вершина пилона','птицы и облака','левый берег','опора моста','правый берег'];
   box.innerHTML='<div class="snapshot">'+series(6,k=>'<button type="button"></button>')+'</div><button type="button" class="sub glimpse">Показать образец</button>';
   const cells=Array.from(box.querySelectorAll('.snapshot button')),sample=box.lastElementChild;
+  Town.previewBridge().then(url=>{for(let tile of cells)tile.style.backgroundImage='url("'+url+'")'});
   function render(){
     cells.forEach((b,k)=>{
      const j=view?k:order[k];b.style.backgroundPosition=(j%3*50)+'% '+(j<3?0:100)+'%';
@@ -50,14 +51,14 @@ const Activities=(()=>{
   sample.onclick=()=>{view=!view;render()};render();hint('Нажми на два фрагмента, чтобы поменять их местами.',false)
  }
  function lights(box,win,hint){
-  let lit=0;
+  let lit=0;window.quayLights=0;
   const lamp=icon('<path d="M50 12L20 32H80Z M27 35L33 68H67L73 35Z M50 67V94M35 94H65" fill="currentColor" stroke="#193631" stroke-width="7" stroke-linejoin="round"/><path d="M50 10V5" stroke="#193631" stroke-width="7"/>')
   box.innerHTML='<div class="photo quay">'+[[12,82],[38,65],[61,42],[84,21]].map(([x,y],j)=>'<button style="left:'+x+'%;top:'+y+'%" aria-label="Фонарь '+(j+1)+'">'+lamp+'</button>').join('')+'</div>';
   let list=Array.from(box.querySelectorAll('button'));
   list.forEach((b,j)=>b.onclick=()=>{
    if(j<lit)return;
    if(j!==lit){Song.fx('oops');hint('Посмотри чуть ниже. Есть ещё тёмный фонарь.');return}
-   b.classList.add('lit');b.setAttribute('aria-pressed','true');Song.fx('water',lit);lit++;
+   b.classList.add('lit');b.setAttribute('aria-pressed','true');Song.fx('water',lit);lit++;window.quayLights=lit;window.dispatchEvent(new Event('walkimage'));
    hint('Горят фонари · '+lit+' из 4',false);if(lit===4)win()
   });hint('Начни от воды.',false)
  }

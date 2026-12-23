@@ -35,14 +35,14 @@ function cover(){
 function head(title,add=''){return '<div class="headrow"><span class="tag">'+title+'</span>'+add+'</div>'}
 function footer(link,title,id){return '<div class="footrow">'+link+nav(title,id)+'</div>'}
 function speaker(name,line,pic,reply=false){
- const heads={0:[2.55,59,15],2:[1.88,54,22],3:[3.58,45,11],4:[2.46,35,37],5:[1.62,43,29],6:[2.16,53,22],8:[3.45,53,14],9:[3.9,55,12],10:[3.9,48,12],12:[2.03,48,29],14:[3.61,53,12],15:[2.26,61,19],17:[3.25,50,15],19:[2.78,44,19],20:[2.67,57,34]};
+ const heads={0:[2.55,59,15],2:[1.88,54,22],3:[4.23,47.6,13.5],23:[4.05,56,13.6],4:[2.46,35,37],5:[1.62,43,29],6:[2.16,53,22],8:[3.45,53,14],9:[3.9,55,12],10:[3.9,48,12],12:[2.03,48,29],14:[4.08,58.2,10.4],15:[2.26,61,19],17:[3.25,50,15],19:[2.78,44,19],20:[2.67,57,34]};
  let [scale,x,y]=reply?heads[route[i].guest]:[1,50,50];
  return '<div class="speech '+(reply?'reply':'')+'"><div class="portrait"><img alt="" src="'+pic+'" style="--scale:'+scale+';--faceX:-'+x+'%;--faceY:-'+y+'%'+'"></div><div><b class="byline">'+name+'</b><p>'+line+'</p></div></div>'
 }
 function enter(num){
  if(num<0||num>=n||num>solved)return;
  i=num;mode('talk');let r=route[i];talk=Math.min(1.76,.67+r.lines[0].length*.015);if(calm)talk=0;
- render('<article class="card conversation" style="--say:'+talk+'s">'+speaker('Кикимора',r.lines[0],'town/kika.webp')+speaker(r.who,r.lines[1],'cast/'+r.guest+'.webp',true)+footer(i<solved?small('К заданию','quiz'):small('Ещё раз','speak'),i<solved?'К факту':'К заданию',i<solved?'reward':'quiz')+'</article>')
+ render('<article class="card conversation" style="--say:'+talk+'s">'+speaker('Кикимора',r.lines[0],'town/kika.webp')+speaker(r.who,r.lines[1],'cast/'+r.guest+'.webp?art=17e',true)+footer(i<solved?small('К заданию','quiz'):small('Ещё раз','speak'),i<solved?'К факту':'К заданию',i<solved?'reward':'quiz')+'</article>')
 }
 function field(){return panel.querySelector('.exercise')}
 function hint(str,err=true){let node=$('#feedback');if(node){node.textContent=str;node.classList.toggle('info',!err)}}

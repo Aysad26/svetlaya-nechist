@@ -13,7 +13,6 @@ const Guests=(()=>{
   12:[228,84,8,'M117 -12H272V85L206 90L171 74H124Z','#696984',9],
   15:[182,103,5,'M175 103L182 39L213 53L214 80L187 106Z','#df8d2d',3],
   4:[208,116,8,'M108 -12H275V112L238 131L181 106L101 79Z','#e56b18',12],
-  14:[216,121,7,'M198 110L209 67L246 26L262 107L219 124Z','#f2a974',6],
   5:[35,218,6,'M-14 161L34 176L57 199L44 223L22 229L-14 222Z','#f7c990',7]
  };
  // Eye plates have different sizes, slopes and skin/fur tones for each character.
@@ -29,8 +28,9 @@ const Guests=(()=>{
   12:['#77768a',[103,136,19,12,-.32],[135,112,11,8,.7]],
   15:['#976042',[130,50,7,7,-.2],[155,35,5,6,-.39]],
   4:['#ed7d28',[57,128,9,11,.47],[84,144,12,11,.45]],
-  14:['#efae70',[134,71,9,7,-.52],[154,55,6,8,-.46]],
-  3:['#efb485',[95,56,5,6,.01],[109,64,5,6,.07]],
+  14:['#f2ae7b',[165,53,8.3,4,-.14],[185,50,4.1,3.8,-.43]],
+  23:['#ffb275',[157,70,6.4,8,-.18]],
+  3:['#efaa72',[90,106,5,3,0],[115,113,8,4,.35]],
   5:['#f0c594',[78,87,18,14,-.64],[130,113,19,21,.51]]
  };
  function makeRig(img,id,max){
@@ -66,12 +66,19 @@ const Guests=(()=>{
      ctx.save();ctx.translate(x,y);ctx.scale(a,a);ctx.rotate(.47*wave);
      fill('M0 -11Q1 -1 9 0Q1 1 0 11Q-1 1 -9 0Q-1 -1 0 -11','#fff8d7');ctx.restore()
     }
+    if(id===14){sparkle(200,120,.62*Math.sin(angle)**8);sparkle(144,54,.38*Math.cos(angle)**10)}
+    if(id===23){
+      // Pivot the exposed shaft at the first finger. The hand stays on the handle.
+      ctx.save();ctx.globalCompositeOperation='destination-out';loop('M-2 19L39.4 67.3','#000',5.6);ctx.restore();
+      ctx.save();ctx.translate(39.6,67.1);ctx.rotate(.21+.18*Math.sin(angle*2-.23)+.11*Math.sin(angle*4));
+      loop('M0 0L-39.5 -46.1','#5e361d',2.9);loop('M0 0L-39.5 -46.1','#ffda99',1.5);ctx.restore()
+    }
     if(id===2){sparkle(202,59,.52*(1-Math.cos(angle)));if(t>1.3&&t<2.7){
       let v=(t-1.3)/1.4;ctx.save();ctx.globalAlpha=Math.sin(v*Math.PI);ctx.translate(168+21*v,77+10*v);
       loop('M0 0Q12 6 27 0 M5 9Q14 13 22 10','#fff6d9',2.8);ctx.restore()
     }}
     if(id===3||id===20||id===5){
-      const [px,py]=id===3?[19,181]:id===5?[34,147]:[232,148];
+      const [px,py]=id===3?[19,262]:id===5?[34,147]:[232,148];
       for(let j=0;j<2;j++){
        let u=(t/2+j*.48)%1;
        ctx.save();ctx.globalAlpha=Math.sin(Math.PI*u);ctx.translate(px+(id===20?1:-1)*6*u,py-69*u);ctx.rotate(.21*Math.cos(u*6));ctx.scale(.83,.83);
@@ -81,7 +88,7 @@ const Guests=(()=>{
       }
     }
     if(id===6||id===15||id===4||id===0){let [px,py]=({6:[215,98],15:[199,27],4:[78,237],0:[148,106]})[id];sparkle(px,py,.76*Math.sin(angle)**6)}
-    if(id===8||id===12||id===9||id===14)for(let q=0;q<2;q++){
+    if(id===8||id===12||id===9)for(let q=0;q<2;q++){
       let v=(t/3+q*.54)%1;ctx.save();ctx.translate((id===12?21:28)+12*Math.cos(6*v),48+168*v);ctx.rotate(v*8);ctx.globalAlpha=.84*Math.sin(Math.PI*v);fill('M-3 8Q-10 -5 3 -12Q11 -3 -3 8','#cc651f');loop('M-3 8L1 -6','#713a25',.9);ctx.restore()
     }
    }

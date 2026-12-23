@@ -80,8 +80,8 @@ function fair(g,W,H,t,won,delta){
  g.restore();g.restore()
 }
 const pics=new Map(),rigs=new Map(),painted={};
-const src=(key,friend=false)=>{if(!pics.has(key))pics.set(key,image((friend?'cast/':'town/')+key+'.webp'));return pics.get(key)};
-function prime(i){const o=route[i];if(!o)return;src(o.guest,true);if(o.id!=='wheel')src(o.id==='bridge'?'entry':o.id==='river'?'quay':o.id)}
+const src=(key,friend=false)=>{if(!pics.has(key))pics.set(key,image((friend?'cast/':'town/')+key+'.webp'+(friend?'?art=17e':'')));return pics.get(key)};
+function prime(i){const o=route[i];if(!o)return;src(o.guest,true);if(o.id==='bridge'||o.id==='river'){src('span');src('river')}else if(o.id!=='wheel')src(o.id)}
 prime(0);src('trees');src('row');
 const safe=im=>im.decode().catch(()=>null);
 const ready=Promise.all([Puppet.ready,safe(src('bath')),safe(src(0,true)),safe(src('trees')),safe(src('row'))]);
@@ -103,8 +103,7 @@ function fit(){W=canvas.clientWidth;H=canvas.clientHeight;M=matchMedia('(orienta
 fit();
 function plateau(g,cx,gy,scroll,depth,t,intro,night,s,calm){
  const dusk=(a,b)=>'rgb('+a.map((v,k)=>Math.round(v+(b[k]-v)*night)).join(',')+')';
- const bg=g.createLinearGradient(0,0,0,gy);
- bg.addColorStop(0,dusk([250,245,229],[164,207,202]));bg.addColorStop(.6,dusk([255,245,219],[255,217,160]));bg.addColorStop(1,dusk([248,219,171],[249,155,113]));g.fillStyle=bg;g.fillRect(0,0,W,H);
+ g.fillStyle=dusk([252,243,218],[255,214,167]);g.fillRect(0,0,W,H);
  let sunY=gy-s*(M?156:325),r=s*(M?87:189);
  if(!intro&&M){sunY=gy-s*125;r=s*74}
  let sunX=cx+(intro?1:-1)*s*(M?77:125)+s*(M?18:39)*Math.sin(scroll/(460*s));
@@ -140,7 +139,7 @@ function plateau(g,cx,gy,scroll,depth,t,intro,night,s,calm){
  if(intro&&!M){
    let fade=g.createLinearGradient(W*.15,0,W*.546,0);fade.addColorStop(0,'#fbf6e6');fade.addColorStop(.49,'#fbf6e6ee');fade.addColorStop(1,'#fbf6e600');g.fillStyle=fade;g.fillRect(0,0,W*.55,gy+3);
  }
- const land=g.createLinearGradient(0,gy,0,H);land.addColorStop(0,dusk([236,202,150],[234,187,136]));land.addColorStop(.29,'#f7daab');land.addColorStop(1,'#f6e6c0');g.fillStyle=land;g.fillRect(0,gy,W,H-gy);
+ g.fillStyle=dusk([246,222,185],[249,212,170]);g.fillRect(0,gy,W,H-gy);
  let p=s*(M?.65:1.37),step=83*p;
  g.save();g.translate(0,gy);g.fillStyle='#d5b184';g.fillRect(0,1,W,5*p);
  for(let i=-2;i<W/step+2;i++){
@@ -155,7 +154,7 @@ function plateau(g,cx,gy,scroll,depth,t,intro,night,s,calm){
   }
  }
  g.restore();
- if(!intro&&M){let shade=g.createLinearGradient(0,gy+20*s,0,H*.8);shade.addColorStop(0,'#f8e6bd00');shade.addColorStop(1,'#fcf7e9');g.fillStyle=shade;g.fillRect(0,gy+20*s,W,H-gy-20*s)}
+
 }
 function botanical(g,x,y,scale,time,mirror){
  g.save();g.translate(x,y);g.scale(mirror?-scale:scale,scale);g.rotate(.027*Math.cos(time*1.9));
@@ -166,11 +165,6 @@ function props(g,x,y,w,h,r,t,won,age,s){
  g.save();g.translate(x-w/2,y-h);let v=h/360;
  if(r.id==='wheel'){fair(g,w,h,t,won,age);g.restore();return}
  let im=src(r.id);if(!im.complete||!im.naturalWidth){g.restore();return}
- if(['river','bridge'].includes(r.id)){
-   let water=13*v;
-   g.fillStyle='#216766';g.fillRect(-w*.07,h-water,w*1.14,water);
-   for(let j=0;j<2;j++)oval(g,j?w*1.07:-w*.07,h-water/2,w*.055,water*.5,'#216766')
- }
  g.drawImage(im,0,0,w,h);
  const dot=(a,b,rad,clr)=>oval(g,a*w,b*h,rad*v,rad*v,clr);
  function steam(X,Y){for(let j=0;j<3;j++){
@@ -197,11 +191,6 @@ function props(g,x,y,w,h,r,t,won,age,s){
   for(let j=0;j<slots.length;j++){let a=slots[j],u=Math.max(0,Math.sin(t*2-j*1.22));if(won)u=.84;g.save();g.globalAlpha=.53*u;g.fillStyle='#ffce6c';g.fillRect((a-.015)*w,h*(r.id==='street'?.49:.55),w*.03,h*.129);g.restore()}break}
  case 'museum':{
   let r=h*.047;g.save();g.translate(w*.5,h*.1);oval(g,0,0,r,r,mid);g.rotate(t*.21);line(g,0,0,0,-.91*r,light,2*v);line(g,0,0,.76*r,0,sun,2.7*v);g.restore();shimmer(.526,.082);break}
- case 'bridge':case 'river':
-  for(let k=0;k<17;k++){let p=frac(k*.19+t*.046),yr=h*(.95+.047*frac(k*.68));line(g,p*w*.94,yr,p*w*.94+v*(8+5*Math.sin(t+k)),yr,light,1.37*v)}
-  if(r.id==='bridge'){for(let k=0;k<3;k++){let d=frac(t*.16+k/3);g.save();g.translate(w*(.51+.12*Math.sin(2*d+k)),h*(.63-.42*d));g.scale(v*.74,v*.74);g.globalAlpha=(won?1:.72)*Math.sin(d*pi);fill(g,'M0 5 Q-15 -4 -9 -9 Q-4 -13 0 -7 Q9 -16 10 -8 Q13 -4 0 5',red);g.restore()}}
-  else for(let i=0;i<4;i++)shimmer([.083,.239,.433,.643][i],[.716,.532,.37,.218][i]);
-  break;
  case 'trinity':case 'sign':
   for(let [a,b] of r.id==='trinity'?[[.517,.25],[.635,.32],[.418,.327],[.188,.17]]:[[.279,.157],[.729,.25],[.499,.429]])shimmer(a,b,1.3);
   break;
@@ -211,12 +200,24 @@ function props(g,x,y,w,h,r,t,won,age,s){
  case 'circus':
   shimmer(.496,.119,2.3);shimmer(.777,.694);
   for(let i=0;i<3;i++){let k=frac(t*.33+i/3);dot(.349+.31*k,.51-.198*Math.sin(pi*k),7,[red,sun,teal][i])}break;
- case 'fountain':
-  for(let j=0;j<14;j++){
-   let dir=j%2?1:-1,x0=w*(.5+dir*(.13+(j%7)*.045)),y0=h*.92,dist=dir*(.15+.032*Math.cos(j*76))*w,toH=(.11+.066*Math.sin(t*2+j)+j%4*.049+(won?.08:0))*h;
-   g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(x0+dist*.64,y0-toH*2,x0+dist,y0);g.strokeStyle=j%2?'#75e5d5de':'#f4fff2eb';g.lineWidth=1.75*v;g.stroke();
-   let k=frac(t*.89+j/5);oval(g,x0+dist*k,y0-4*toH*k*(1-k),2.4*v,3.7*v,'#effff6')
-  }break;
+ case 'fountain': {
+  // The landing and takeoff coordinates refer to the open water in the 642 × 448 drawing.
+  // Keep both ends between the pedestals, above the front lip, even in the finale.
+  const sprays=[[66,171,67],[88,211,100],[164,258,86],[252,205,51],[265,95,128],[566,467,67],[543,425,100],[473,376,86],[386,428,51],[377,542,128]];
+  g.save();g.beginPath();g.rect(.082*w,0,.833*w,.912*h);g.clip();
+  sprays.forEach(([a,b,H],j)=>{
+    let side=j>=5?1:-1,k=j%5,phase=t*2.15+k*.75+side*.23;
+    let x0=w*a/642,x1=w*b/642,dy=(H*(.77+.21*Math.sin(phase))+(won?10:0))*h/448;
+    let y0=403*h/448,y1=405*h/448;
+    g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo((x0+x1)*.5,(y0+y1)*.5-2*dy,x1,y1);
+    g.strokeStyle=k%2?'#b6f8e9ec':'#f4fff3ea';g.lineWidth=(1.25+.34*(1+Math.sin(phase)))*v;g.stroke();
+    for(let drop=0;drop<2;drop++){
+     let q=frac(t*(1.25-.07*k)+j*.29+drop*.53),px=x0+(x1-x0)*q,py=y0+(y1-y0)*q-4*dy*q*(1-q);
+     oval(g,px,py,2.9*v,1.64*v,'#fffdee',Math.atan2(y1-y0+4*dy*(2*q-1),x1-x0))
+    }
+    oval(g,x1,y1,(3.1+Math.cos(phase*4))*v,.95*v,'#cdf1e4')
+  });g.restore();break;
+ }
  }
  g.restore()
 }
@@ -237,53 +238,136 @@ const geometry=(view)=>{
  return {x,y,base,h,bh,dx,maxW,stride,world,step:300*stride/world}
 };
 let clocks=new Map();
-// Two riverbank paintings share the pavement line. A feathered wipe follows the walker.
-const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
-let bankLayer=document.createElement('canvas'),bank=bankLayer.getContext('2d');
-function riverside(pos,t,y,focus,base){
- if(pos<=5.12||pos>=7.89)return;
- const amount=smooth((pos-5.12)/.77)*smooth((7.89-pos)/.80);
- if(bankLayer.width!==canvas.width||bankLayer.height!==canvas.height){bankLayer.width=canvas.width;bankLayer.height=canvas.height}
- bank.setTransform(ratio,0,0,ratio,0,0);
- const cross=smooth((pos-6.03)/.94);
- function paint(key,r,opacity){
-   if(opacity<=0)return;
-   const img=src(key);if(!img.naturalWidth||!img.complete)return;
-   bank.clearRect(0,0,W,H);
-   const h=y/.773,w=h*1.5,cx=focus+(r?.042:0)*W;
-   const dx=(r?.37:.57),px=Math.min(0,Math.max(Math.min(0,W*.55-w),cx-w*dx+(r?7-pos:6-pos)*W*.38));
-   const ext=px+w;
-   bank.drawImage(img,px,0,w,h);
-   for(let X=ext-.7,a=1;X<W;X+=w-.7,a*=-1){
-     bank.save();bank.translate(a>0?X+w:X,0);bank.scale(-a,1);bank.drawImage(img,0,0,w,h);bank.restore()
-   }
-   if(h<H){
-    let g=bank.createLinearGradient(0,h*.93,0,h+H*.19);
-    g.addColorStop(0,'#f4d9af00');g.addColorStop(.26,'#f4d9af');g.addColorStop(1,'#f5c480');
-    bank.fillStyle=g;bank.fillRect(0,h*.93,W,H-h*.93)
-   }
-   for(let j=0;j<39;j++){
-    const q=frac(j*.73415+t*.021),v=frac(j*.3957),a=(.3+.7*Math.sin(t*1.38+j*2.7))**2;
-    const x=px+w*(r?.014+q*.37:(j%2?.06+q*.19:.867+q*.119)),yy=h*(r?.437+(.22-.17*q)*v:.609+v*.142);
-    oval(bank,x,yy,(.006+.012*v)*w,.0016*h,'rgba(255,244,187,'+(.84*a)+')');
-   }
-   if(!r){for(let side of [.27,.835])glimmer(bank,px+w*side,h*.28,11*S,.51+.38*Math.sin(t*1.31+side*7))}
-   if(!M){
-    const cream=bank.createLinearGradient(W*.49,0,Math.min(W*.8,ext),0);
-    cream.addColorStop(0,'#fcf7e800');cream.addColorStop(.74,'#fcf7e8f3');cream.addColorStop(1,'#fcf7e8');
-    bank.fillStyle=cream;bank.fillRect(W*.49,0,W*.51,H);
-   }
-   // The river enters from the right, then the walking path returns to town.
-   const wipe=r?cross:1;
-   if(wipe<1){
-     let edge=W*(1.22-1.44*wipe),a=bank.createLinearGradient(edge-.21*W,0,edge+.21*W,0);
-     a.addColorStop(0,'#0000');a.addColorStop(1,'#000');bank.globalCompositeOperation='destination-in';
-     bank.fillStyle=a;bank.fillRect(0,0,W,H);bank.globalCompositeOperation='source-over'
-   }
-   c.save();c.globalAlpha=opacity;c.drawImage(bankLayer,0,0,W,H);c.restore()
+// A single strip of the Tura. All distances are measured along the path,
+// including the banks at each end. The postcard uses the same bridge drawing.
+const shrubCache=new Map();
+function grove(g,x,y,size,seed){
+  if(!shrubCache.has(seed)){
+    let layer=document.createElement('canvas');layer.width=470;layer.height=226;
+    let ctx=layer.getContext('2d');ctx.lineCap='round';ctx.scale(2,2);paintBush(ctx,117,101,170,seed);shrubCache.set(seed,layer)
+  }
+  let v=size/170;g.drawImage(shrubCache.get(seed),x-117*v,y-101*v,235*v,113*v)
+}
+function paintBush(g,x,y,size,seed){
+ const colors=['#174f45','#275b41','#3a703c','#617d35','#8f9b38','#c99d31','#f2b43c'];
+ const rnd=n=>frac(Math.sin(5.527*seed+n*433.53)*7324.7);
+ g.save();g.translate(x,y);g.scale(size/170,size/170);
+ for(let i=0;i<8;i++){
+  const px=-79+i*22.4,ht=24+rnd(i)*26+30*Math.sin(pi*i/7),shade=(i*3+seed)%4;
+  const wide=20+14*rnd(i+8);
+  g.save();g.translate(px,-.45*ht);g.scale(wide*.01,ht*.005);
+  oval(g,0,0,92,90,colors[shade],.17);
+  for(let k=0;k<11;k++){
+    let theta=k*TAU/11,scale=.82+.13*rnd(i*200+k*5);
+    oval(g,82*Math.sin(theta)*scale,71*Math.cos(theta)*scale,33+7*rnd(k),30+12*rnd(i+k),colors[shade],theta);
+  }
+  stroke(g,'M3 71L-9 -36 M0 34L34 -1 M-3 14L-43 -24 M-8 -11L14 -47','#184634ad',5.5);
+  for(let n=0;n<39;n++){
+    let a=TAU*rnd(i*154+n),r=86*Math.sqrt(rnd(10*i+87+n));
+    let tx=Math.cos(a)*r,ty=Math.sin(a)*r*.88-7;
+    oval(g,tx,ty,4+3*rnd(i*70+n),8+8*rnd(n+40),colors[Math.min(6,shade+1+(n%4===0?2:0))],n%2?.62:-.63)
+  }g.restore();
+ }g.restore()
+}
+function shore(g,x,y,u,gap,t,portrait,card=false,lamps=0){
+ const bridge=src('span'),stairs=src('river'),trees=src('trees');
+ const drawIm=(a,X,Y,w,h)=>{if(a.complete&&a.naturalWidth)g.drawImage(a,X,Y,w,h)};
+ g.save();g.translate(x,y);g.scale(u/1000,u/1000);
+ const dx=gap*1000/u,top=portrait?404:416,river=portrait?114:99;
+ const A=-488,B=dx+609,stepX=dx-358,stepW=668,stepH=portrait?474:426;
+ const level=-river,base=level+16,crest=base-stepH*.764;
+ // Quay walls recede into the hills. The river keeps the same horizon throughout.
+ g.save();
+ g.beginPath();g.moveTo(A-160,0);g.quadraticCurveTo(A-50,level+28,A+40,level);
+ g.lineTo(B-170,level);g.quadraticCurveTo(B-43,level+5,B+28,0);g.closePath();g.clip();
+ g.fillStyle='#176b6b';g.fillRect(A-176,level,B-A+260,river+4);
+ for(let j=0;j<10;j++){
+  let k=j/10,yy=level+river*k;
+  g.fillStyle=['#134d50','#1f6461','#258382','#1b7474','#277977','#318a7e','#1f7674','#237974','#1d666a','#195e61'][j];
+  g.fillRect(A-166,yy,B-A+284,river/10+1)
  }
- if(cross<1)paint('entry',false,amount);
- if(cross>0)paint('quay',true,amount)
+ for(let j=0;j<280;j++){
+  let v=frac(j*.618),a=frac(j*.47169),X=A-131+frac(j*.389268)*(B-A+220);
+  X+=7*Math.sin(t*.8+j);
+  if(X<-x*1000/u-100||!card&&X>(W-x)*1000/u+80)continue;
+  let Y=level+river*v,reflect=Math.abs(X+220)<83*a+30;
+  let width=4+24*a*a+.8*Math.cos(t*2.3+j),h=.39+.69*v;
+  let tint=reflect?(j%3?'#ffdb81':'#fff3bd'):['#abd6be','#529989','#183f42','#cce4c8','#91afa1'][j%5];
+  g.beginPath();g.moveTo(X-width,Y);g.lineTo(X+width*.36,Y-h);g.lineTo(X+width,Y+.4);g.lineTo(X-width*.35,Y+h);g.closePath();g.fillStyle=tint;g.fill();
+ }
+ g.restore();
+ // Stone abutments and the low bank behind the bridge.
+ fill(g,'M-698 0Q-632 -58 -554 -146L-428 -147L-316 -78L-503 -75L-551 -15Z','#68783c');
+ fill(g,'M295 '+(base-55)+' Q462 '+(base-92)+' 571 '+(base-86)+' L672 '+(level-4)+' L333 '+(level+6)+'Z','#5f7f48');
+ if(!card){
+  let ridge=new Path2D();ridge.moveTo(450,level);ridge.quadraticCurveTo(562,level-127,651,level-47);ridge.bezierCurveTo(910,level-20,dx-246,level-91,dx+20,level-8);ridge.lineTo(dx+320,level);ridge.closePath();fill(g,ridge,'#588553');
+  for(let n=0;n<10;n++)grove(g,545+n*(dx-965)/9,level-13,150+56*Math.cos(n*3.1),n+5);
+ }
+ let bx=card?-463:-398,by=base-top;
+ // A leafy screen sits behind the left end. No vegetation masks the cable fan.
+ if(!trees.naturalWidth)grove(g,-442,base-8,198,1);
+ else drawIm(trees,bx-358,base-213,413,214);
+ drawIm(bridge,bx,by,1000,top);
+ for(let i=0;i<4;i++){
+   let X=bx+364+(i-1.5)*26,Y=base+7+i*6;
+   line(g,X-27,Y,X+35,Y,'#e0cb8e',1.6);line(g,X+42,Y+5,X+58,Y+5,'#85bc9b',1.2)
+ }
+ for(let j=0;j<3;j++){
+  let d=frac(t*.116+j/3);g.save();g.translate(56+Math.sin(4*d+j)*52,base-top*(.25+.27*d));g.scale(.72,.72);g.globalAlpha=.96*Math.sin(pi*d);fill(g,'M0 5 Q-15 -4 -9 -9 Q-4 -13 0 -7 Q9 -16 10 -8 Q13 -4 0 5',red);g.restore()
+ }
+ // Left and right edges of the cover cutout are hidden by the landing plantings.
+ grove(g,card?-504:-409,base+9,181,1);grove(g,-629,-2,232,3);grove(g,card?504:578,level+7,170,3);
+ if(!card){
+  // A convex shoulder continues the stepped terrace down to ground level on the right.
+  let sx=stepX+stepW-14;
+  g.save();g.translate(sx,0);
+  fill(g,'M-30 '+crest+' C105 '+crest+' 209 -139 294 -91 Q379 -48 456 -1H-30Z','#5d803c');
+  fill(g,'M-30 '+(crest+8)+' C85 '+(crest+9)+' 190 -121 293 -80 Q211 -122 169 -151 Q27 -274 -30 -269Z','#95a334');
+  fill(g,'M-10 '+(crest+57)+' Q102 -270 167 -159 Q82 -256 -10 '+(crest+87)+'Z','#b9b253');
+  for(let n=0;n<7;n++)grove(g,n*50+14,crest+58+(-crest-77)*Math.pow(n/6,1.22),111+14*Math.sin(n*5.7),n+3);
+  if(trees.naturalWidth)drawIm(trees,39,-214,412,214);
+  g.restore();
+  let ty=base-stepH;
+  g.save();g.beginPath();g.rect(stepX,ty-1,stepW,stepH*.938);g.clip();drawIm(stairs,stepX,ty,stepW,stepH);g.restore();
+  // Soft plant silhouettes break up the straight cut of the printed terrace.
+  for(let j=0;j<6;j++)grove(g,sx+36+(j%2)*21,crest+48+j*(-crest-58)/5,109+j*15,8-j);
+  grove(g,stepX+4,level+3,93,3);
+  for(let n=0;n<5;n++)grove(g,sx+102+n*62,-9,171-n*14,1+n);
+  const lights=[[.238,.614],[.473,.446],[.635,.30],[.885,.116]];
+  for(let l=0;l<4;l++){
+    let [a,b]=lights[l],X=stepX+a*stepW,Y=ty+b*stepH;
+    if(l<lamps)oval(g,X,Y,7.2,9,'#ffdb6d');
+    glimmer(g,X,Y,11,(l<lamps?.87:.24)+.11*Math.cos(t*2.7+l))
+  }
+ }
+ // Warm granite of the continuous walkway. Its front edge meets the other street scenes.
+ const L=A-167,R=B+143;
+ g.fillStyle='#c8814c';g.fillRect(L,-9,R-L,8);g.fillStyle='#f5d6a0';g.fillRect(L,-9,R-L,4);
+ for(let X=L+7;X<R;X+=61)line(g,X,-8.6,X+1,-1,'#835134',1);
+ grove(g,L+7,-7,121,2);if(!card)grove(g,R-6,-7,129,3);g.restore()
+}
+let postcardReady;
+function previewBridge(){
+ if(!postcardReady)postcardReady=Promise.all(['span','trees','row'].map(x=>src(x).decode())).then(()=>{
+  let sheet=document.createElement('canvas');sheet.width=1200;sheet.height=800;
+  let b=sheet.getContext('2d');b.lineJoin=b.lineCap='round';
+  b.fillStyle='#faf1d8';b.fillRect(0,0,1200,800);
+  oval(b,360,264,215,215,'#ffa543');
+  for(let i=0;i<6;i++){b.save();b.translate((i%3)*423-88+(i%2?112:0),108+85*(i%3)+103*Math.floor(i/3));b.scale(1.46,1.35);fill(b,mist,i%2?'#75b4aa':'#fffdfa');b.restore()}
+  for(let j=0;j<4;j++){let x=807+j*47,y=96+43*Math.sin(j);stroke(b,'M'+x+' '+y+'q14 1 16 12q4 -11 19 -9','#174e47',3)}
+  for(let i=0;i<3;i++){let im=src(i===1?'row':'trees');let h=465*im.naturalHeight/im.naturalWidth;b.drawImage(im,i*440-66,675-h,465,h)}
+  shore(b,574,792,1225,1580,1.7,true,true);
+  botanical(b,70,811,2.15,0,0);botanical(b,1140,812,2.6,.4,1);
+  return sheet.toDataURL('image/webp',.94)
+ }).catch(()=>{postcardReady=null;return 'town/span.webp'});
+ return postcardReady
+}
+function riverside(pos,t,y,focus,stride,solved){
+ if(pos<4.92||pos>8.1)return;
+ const u=M?Math.min(W*1.03,y*1.204):Math.min(y*1.54,W*.572);
+ let x=focus+(6-pos)*stride;
+ if(x-u*.84>W||x+stride+u*.81<0)return;
+ shore(c,x,y,u,stride,t,M,false,solved>7?4:window.quayLights||0)
 }
 function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
  let intro=view==='intro',trav=view==='travel',r=route[i],z=geometry(trav?'talk':view),{x,y,h,bh,base,dx,stride,maxW}=z;
@@ -296,7 +380,7 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
  c.lineJoin='round';c.lineCap='round';c.globalAlpha=1;
  let evening=intro?0:clamp((pos-10)/3,0,1);
  plateau(c,sceneX,y,p,1,alt,intro,evening,S,calm);
- if(!intro)riverside(pos,alt,y,sceneX,base);
+ if(!intro)riverside(pos,alt,y,sceneX,stride,solved);
  const indices=intro?[0]:[Math.floor(pos)-1,Math.floor(pos),Math.floor(pos)+1,Math.floor(pos)+2].filter(n=>n>=0&&n<route.length);
  const actors=[];
  for(let n of indices){
@@ -310,7 +394,7 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
     oval(c,u,y+1.6*S,bw*.513,Math.max(2,S*8),'#62381935');
     props(c,u,y,bw,vh,obj,alt,solved>n,calm?5:n===i&&view==='reward'?age:6,S);
    }
-   let gx=u+dx-(M?0:.009*W),gy=base+({0:.013,2:.012,3:.013,4:.009,5:.006,6:.009,8:.009,9:.011,10:.012,12:.01,14:.01,15:.012,17:.013,19:.014,20:.01}[obj.guest]||0)*h;
+   let gx=u+dx-(M?0:.009*W),gy=base+({0:.013,2:.012,3:.012,23:.016,4:.009,5:.006,6:.009,8:.009,9:.011,10:.012,12:.01,14:.005,15:.012,17:.013,19:.014,20:.01}[obj.guest]||0)*h;
    let hh=obj.size*h*(intro?1.034:1);
    if(obj.guest===0&&intro)hh=h*.80;
    actors.push({obj,gx,gy,hh,n});
@@ -318,10 +402,11 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
  for(let {obj,gx,gy,hh,n} of actors){
     if(gx+hh*.66<0||gx-hh*.66>W)continue;
     let active=Math.abs(n-pos)<.68;
+    if(trav){const pass=Math.sin(pi*frac(pos))**2;hh*=1-.14*pass;gy-=.14*h*pass}
     let rig=getActor(obj.guest,alt,active,calm);if(!rig)continue;
     let f=rig.canvas;
     const sw=hh*f.width/f.height,footY=gy-(obj.id==='river'?.16:0)*hh;
-    oval(c,gx,footY+S*1.2,Math.min(sw*.4,h*.329),Math.max(2.5,h*.019),'#73442446');
+    oval(c,gx+(obj.guest===23?sw*.136:obj.guest===3?-sw*.145:0),footY+S*1.2,Math.min(sw*(obj.guest===23?.32:.4),h*.329),Math.max(2.5,h*.019),'#73442446');
     c.save();c.translate(gx,gy);c.scale(obj.flip?-1:1,1);
     c.drawImage(f,-sw/2,-hh,sw,hh);c.restore();
     if(!calm&&!trav&&!intro&&n===i&&view==='talk'&&age>=talk){
@@ -348,5 +433,5 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
    }
  }
 }
-return {draw,fit,ready,prime,geometry,get width(){return W},get height(){return H},get portrait(){return M}};
+return {draw,fit,ready,prime,previewBridge,geometry,get width(){return W},get height(){return H},get portrait(){return M}};
 })();

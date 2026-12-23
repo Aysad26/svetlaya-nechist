@@ -2,8 +2,8 @@
 const Puppet=(()=>{
 const tau=Math.PI*2;
 const image=name=>{let pic=new Image();pic.src='art/'+name+'.webp';return pic};
-const body=image('body'),joints=image('joints'),palms=image('palms'),locks=image('locks');
-const ready=Promise.all([body,joints,palms,locks].map(pic=>pic.decode()));
+const body=image('body'),joints=image('joints'),backHand=image('left'),locks=image('locks');
+const ready=Promise.all([body,joints,backHand,locks].map(pic=>pic.decode()));
 const pieces={
  thigh:[115,8,217,541,223,88,.267,.296],
  shin:[477,25,174,519,563,87,.275,.317],
@@ -81,15 +81,16 @@ function performancePose(t,move,age,mode,station,seconds,reduced){
   rock:.029*move*Math.sin(t-.48)+.006*tide+.031*invite-.026*beat-.032*right*invite,breath:1.3*tide-1.58*beat,
   talk,rounded,blink:wink,brow:invite*.8+beat*.2,wind:move*.26+.63,sec};
 }
-const hands=[[184,21,336,660,390,76,.116,.112],[873,21,410,679,1080,76,.112,.111],[1618,21,351,679,1782,76,.114,.111]];
 function arm(c,x,y,angles,near,shape){
  const [u,l,h]=angles,elx=x-91*Math.sin(u),ely=y+91*Math.cos(u);
  const wx=elx-60.5*Math.sin(l),wy=ely+60.5*Math.cos(l);
  // Wrist is tucked under the leather hem. Only the near hand wears a ring.
  if(near)piece(c,'ring',wx,wy,h);
  else {
-  const [sx,sy,w,ht,a,b,scaleX,scaleY]=hands[shape];
-  c.save();c.translate(wx,wy);c.rotate(h);c.scale(scaleX,scaleY);c.drawImage(palms,sx,sy,w,ht,sx-a,sy-b,w,ht);c.restore()
+  // Left hand points along +X. The thumb stays underneath as the arm swings forward.
+  // Rotate the wrist continuously; do not swap in a palm-facing pose at the apex.
+  const pitch=Math.max(-.44,Math.min(1.23,Math.PI*.5+h-.165+.05*Math.sin(l)));
+  c.save();c.translate(wx,wy);c.rotate(pitch);c.drawImage(backHand,-9.1,-11.2,80,28.95);c.restore()
  }
  piece(c,'cuff',elx,ely,l-.067);
  piece(c,'sleeve',x,y,u-.102)
@@ -152,5 +153,5 @@ function draw(c,dist,move,time,age=-10,reduce=false,mode='',station=0){
  face(c,f);c.restore();
  arm(c,-22,-120,f.near,true,0);c.restore();c.restore();
 }
-return {ready,draw,stride,performancePose,curls,hands};
+return {ready,draw,stride,performancePose,curls};
 })();
