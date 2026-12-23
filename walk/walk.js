@@ -1,164 +1,262 @@
-const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
-const questions=[["Тура","На берегу","Какая река\nтечёт через\nТюмень?",["Тобол","Тура"],1,"Тобол рядом","Наша речка сама впадает в Тобол.\nВ её имени всего четыре буквы.","Это Тура!","На высоком берегу Туры в 1586 году\nзаложили город Тюмень."],["Набережная","На набережной","Сколько ярусов\nу тюменской\nнабережной?",["Четыре","Два"],0,"Есть ещё!","С воды видно нижний ярус.\nПовыше ещё три. Считаем вместе?","Все четыре!","Нижний ярус у самой воды.\nС верхнего видно другой берег."],["Цветной бульвар","У музыкальных часов","Кого видно\nв окошках\nчасов?",["Музыкантов","Героев сказок"],1,"Слышишь звон?","Музыка здесь и правда звучит.\nА в окошки заглянула сказка.","Угадали!","В окошках живут герои сказок.\nДиаметр самих часов — 11 метров."]];
-
-const names=['Мост Влюблённых','Высокий берег','Набережная','Цветной бульвар'];
-const cover=$('#card'),page=$('#page'),route=$('#route'),stage=$('#stage'),hero=$('#hero'),canvas=$('#path');
-const ct=hero.getContext('2d'),road=canvas.getContext('2d');
-const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let mood='hello';
-let pos=0,target=0,unlocked=1,current=-1,lastD=-1,stepNo=0,done=[false,false,false],auto=null,gesture=-9,finished=false,playing=false,ctx=null,audioOn=false,drag=null,ready=false,quietUntil=0,scene=-1,keyboard=false;
-let W,H,mobile,dpr,distScale,baseY,walkH,baseX,rise,run=4*Puppet.stride;
-function resize(){
- W=innerWidth;H=innerHeight;mobile=W<=H;
- dpr=Math.min(devicePixelRatio||1,2);canvas.width=W*dpr;canvas.height=H*dpr;road.setTransform(dpr,0,0,dpr,0,0);
- let visible=mobile?(H<=720?.45:.49)*H:H,side=mobile?W:W*(W<=1050?.53:.563);
- walkH=Math.min(visible*(mobile?(H<730?.69:.729):.671),side*(mobile?.688:.799));baseY=visible*(mobile?.905:.88);
- baseX=Math.max(side*(mobile?.303:.295),walkH*.472);rise=mobile?H*(H<=720?.398:.364):0;
- distScale=walkH/535;
- hero.width=Math.round(560*distScale*dpr);hero.height=Math.round(620*distScale*dpr);
- hero.style.width=560*distScale+'px';hero.style.height=620*distScale+'px';
- lastD=-1;paint(performance.now()/1000);
+(()=>{
+"use strict";
+const $=sel=>document.querySelector(sel),app=$('#app'),panel=$('#copy'),meter=$('#progress'),label=$('#stage-label'),guide=$('#guide'),travel=$('#travel'),credits=$('#credits'),alert=$('#toast'),canvas=$('#city');
+const n=route.length, fmt=i=>String(i).padStart(2,'0'),clamp=(a,l,h)=>Math.min(h,Math.max(l,a));
+const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>',nav=(title,id='forward')=>'<button type="button" class="go" data-act="'+id+'">'+title+icon('arrow')+'</button>',small=(title,id)=>'<button class="sub" data-act="'+id+'">'+title+'</button>';
+const db='tyumen.walk.sounds.1';
+function memo(key,val){try{if(val===undefined)return localStorage.getItem(db+key);localStorage.setItem(db+key,String(val))}catch{}}
+let solved=clamp(parseInt(memo('earned')||0,10)||0,0,n),pref=memo('music'),calm=memo('calm')===null?matchMedia('(prefers-reduced-motion: reduce)').matches:memo('calm')==='1';
+let i=0,pos=0,view='intro',start=0,t=0,age=0,dist=0,talk=1.6,move=0,last=0,from=0,target=0,auto=false,drag=null,toastId,change=0,run=[],done=new Set(),wait=false,count=1,sampling=false,queue=[],ready=false,dirty=true,rest=0,answered=0,initAudio=false,focused=false,goAt=0;
+function clearTimers(){for(const id of queue)clearTimeout(id);queue=[]}
+function later(fn,ms){let old=change;queue.push(setTimeout(()=>{if(old===change)fn()},calm?Math.min(ms,180):ms))}
+function toast(msg){alert.hidden=false;alert.textContent=msg;clearTimeout(toastId);toastId=setTimeout(()=>alert.hidden=true,2300)}
+function mode(v){
+ if(view==='end'&&v!=='end')Song.stopCoda();
+ change++;clearTimers();view=v;app.dataset.view=v;start=t;age=0;drag=null;wait=false;sampling=false;alert.hidden=true;dirty=true;
+ if(v!=='travel'){move=0;auto=false;target=pos=i;dist=0}
+ meter.hidden=v==='intro';credits.hidden=v!=='intro';travel.hidden=v!=='travel';panel.hidden=v==='travel';label.hidden=v==='intro'||v==='travel';label.textContent=route[i].place;
+ updateMeter();Town.prime(i);Town.prime(i+1);Town.prime(i-1);
 }
-function tone(p,dur=.3,gain=.03,delay=0,kind='sine'){
- if(!audioOn||!ctx)return;let osc=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay;
- osc.type=kind;osc.frequency.value=p;osc.connect(g).connect(ctx.destination);
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.008);
- g.gain.exponentialRampToValueAtTime(.0001,t+dur);
- osc.start(t);osc.stop(t+dur+.01)
+function render(html){
+ panel.innerHTML=html;
+ if(focused){const b=panel.querySelector('button:not(:disabled)');if(b)b.focus({preventScroll:true})}
 }
-$('#sound').onclick=async()=>{if(!ctx)ctx=new AudioContext();if(ctx.state=='suspended')await ctx.resume();audioOn=!audioOn;let but=$('#sound');but.title=audioOn?'Выключить звуки':'Включить звуки';but.setAttribute('aria-label',but.title);but.setAttribute('aria-pressed',audioOn);tone(660);tone(880,.26,.023,.075)};
-let keys=['Старт','Река','Набережная','Часы'];
-let stops=keys.map((name,i)=>{let b=document.createElement('button');b.textContent=name;b.title=i?(i===1?'Река':questions[i-1][0]):'К началу';b.onclick=()=>go(i);route.append(b);return b});
-function progress(){
- stops.forEach((n,i)=>{n.disabled=i>unlocked;n.className=(pos>=i-.001?'done ':'')+(Math.abs(pos-i)<.004?'here':'');n.setAttribute('aria-current',Math.abs(pos-i)<.004?'step':'false')});
- let at=Math.floor(pos),v=pos-at;let xx=stops.map((n,i)=>i===0?9:i===3?route.clientWidth-9:n.offsetLeft+n.offsetWidth/2);
- $('#line i').style.width=Math.max(0,xx[at]+((xx[at+1]||xx[at])-xx[at])*v-4)+'px';
+function updateMeter(){
+ $('#meter').innerHTML=route.map((_,idx)=>'<i class="'+(idx<solved?'earned ':'')+(idx===(view==='travel'?from+1:i)?'here':'')+'"></i>').join('');
+ $('#number').textContent=fmt(view==='travel'?from+2:i+1)+' / '+fmt(n);
+ meter.setAttribute('aria-label','Собрано звуков '+solved+' из '+n)
 }
-const act=(label,id='next')=>'<button id="'+id+'" class="action">'+label+'</button>';
-const tag=label=>'<div class="tag">'+label+'</div>';
-function panel(i,force=false){
- if(!force&&current===i)return;current=i;
- document.querySelector('main').classList.toggle('walking',i<0);
- page.inert=i<0;if(i<0)return;
- gesture=performance.now()/1000;mood=i===0?'hello':done[i-1]?'yes':'ask';
- if(i===0){
-  cover.innerHTML=tag("Три остановки · Три загадки")+'<h1>По Тюмени<br><em>с Кикиморой</em></h1><p>От Моста Влюблённых до Цветного бульвара. Разгадай мою загадку, и я покажу, что дальше!</p><div class="startline">'+act('Пошли гулять')+'<div class="scrolltip"><span class="mouse"></span><span class="desk">Или крути колёсико мыши</span><span class="mobile">Или проведи<br>влево</span></div></div>';
- }else{
-  let q=questions[i-1];
-  if(done[i-1]){
-   cover.innerHTML=tag(i===3?'Все загадки отгаданы!':q[1])+'<h2 style="color:var(--green)">'+q[7]+'</h2><p>'+q[8].replace(/\n/g,' ')+'</p>'+(i===3?'<div class="outro">'+act('Ещё раз','restart')+'<a class="cont" href="https://aysad26.github.io/svetlaya-nechist/" rel="noopener" target="_blank">Мир книг</a></div>':act('Идём дальше'));
-  }else{
-   cover.innerHTML=tag(q[1])+'<h2>'+q[2]+'</h2><div class="choices">'+q[3].map(s=>'<button class="pick">'+s+'</button>').join('')+'</div><p role="status" class="hint" hidden></p>';
-   $$('.pick').forEach((node,k)=>node.onclick=()=>{
-    gesture=performance.now()/1000;
-    if(k===q[4]){if(i===1){stops[1].textContent="Тура";$('#place span').textContent=names[1]="Берег Туры"}done[i-1]=true;unlocked=Math.min(3,i+1);quietUntil=performance.now()+400;[523.25,659.26,784].forEach((p,j)=>tone(p,.48,.045,j*.096));panel(i,true);progress()}
-    else{mood='retry';node.classList.add('wrong');let hint=$('.hint');hint.hidden=false;hint.textContent=q[6].replace(/\n/g,' ');tone(300,.18,.045);tone(262,.24,.03,.115)}
-   });
-  }
+function cover(){
+ i=0;mode('intro');
+ render('<div class="cover"><div class="eyebrow">'+icon('note')+'Игра-прогулка &nbsp; · &nbsp; 15 мест</div>'+
+ '<h1>По Тюмени<span>с Кикиморой</span></h1><p>Собери звуки города от Круглой бани до музыкальных часов. Узнаешь, как поёт Тюмень!</p>'+
+ '<div class="startblock">'+(solved&&solved<n?nav('Продолжить','resume')+small('С начала','again'):solved===n?nav('Моя мелодия','result')+small('Играть ещё','again'):nav('Пошли гулять','begin'))+'</div></div>')
+}
+function head(title,add=''){return '<div class="headrow"><span class="tag">'+title+'</span>'+add+'</div>'}
+function footer(link,title,id){return '<div class="footrow">'+link+nav(title,id)+'</div>'}
+function speaker(name,line,pic,reply=false){
+ const heads={0:[1.99,62,25],2:[1.87,63,27],3:[3.1,50,13],4:[1.92,57,22],5:[1.62,48,30],6:[1.93,48,22],8:[2.37,49,20],9:[3.26,49,13],11:[1.77,55,25],12:[2.41,78,35],14:[2.65,56,16],15:[2.04,60,23],17:[2.25,55,24],19:[2.17,58,19],20:[1.84,53,28]};
+ let [scale,x,y]=reply?heads[route[i].guest]:[1,50,50];
+ return '<div class="speech '+(reply?'reply':'')+'"><div class="portrait"><img alt="" src="'+pic+'" style="--scale:'+scale+';--faceX:-'+x+'%;--faceY:-'+y+'%'+'"></div><div><b class="byline">'+name+'</b><p>'+line+'</p></div></div>'
+}
+function enter(num){
+ if(num<0||num>=n||num>solved)return;
+ i=num;mode('talk');let r=route[i];talk=Math.min(1.76,.67+r.lines[0].length*.015);if(calm)talk=0;
+ render('<article class="card conversation" style="--say:'+talk+'s">'+speaker('Кикимора',r.lines[0],'town/kika.webp')+speaker(r.who,r.lines[1],'friends/'+r.guest+'.webp',true)+footer(i<solved?small('К заданию','quiz'):small('Ещё раз','speak'),i<solved?'К факту':'К заданию',i<solved?'reward':'quiz')+'</article>')
+}
+function field(){return panel.querySelector('.exercise')}
+function hint(str,err=true){let node=$('#feedback');if(node){node.textContent=str;node.classList.toggle('info',!err)}}
+function task(){
+ mode('quiz');let r=route[i];done.clear();run=[];count=r.start??r.min??1;
+ render('<article class="card puzzle">'+head('Задание '+fmt(i+1),small('Диалог','speak'))+'<h2>'+r.ask+'</h2><div class="exercise"></div><p class="hint" id="feedback" role="status"></p></article>');
+ const f=field();
+ if(r.kind==='pick'){
+  f.innerHTML=r.answers.map((ans,k)=>'<button class="choice" data-pick="'+k+'"><span class="num">'+'АБВ'[k]+'</span>'+ans+'</button>').join('')
+ }else if(r.kind==='count'){
+  f.innerHTML='<div class="counter"><button class="iconbtn" aria-label="Уменьшить" data-inc="-1">−</button><output></output><button class="iconbtn" aria-label="Увеличить" data-inc="1">+</button></div>'+footer(small('Подсказка','hint'),'Проверить','count');
+  showCount()
+ }else if(r.kind==='tiles')tiles();
+ else if(r.kind==='match')pairs();
+ else if(r.kind==='echo'){
+  f.innerHTML='<div class="slots" style="--cols:4"></div><div class="pads">'+r.pads.map((s,k)=>'<button class="pad" data-pad="'+k+'"><b>'+(k+1)+'</b>'+s+'</button>').join('')+'</div><div class="footrow">'+small('Показать ритм','rhythm')+small('Сбросить','reset')+'</div>';beats([]);sampling=true;later(()=>{sampling=false;playPattern()},350)
  }
- cover.classList.remove('change');void cover.offsetWidth;cover.classList.add('change');
- if($('#next'))$('#next').onclick=()=>go(i+1);
- if($('#restart'))$('#restart').onclick=()=>{done.fill(false);stops[1].textContent="Река";names[1]="Высокий берег";unlocked=1;target=pos=0;auto=null;panel(0);progress();paint(performance.now()/1000)};
- if(keyboard)cover.querySelector('button')?.focus({preventScroll:true})
+ if(focused)f.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
 }
-function cap(x){return Math.min(unlocked,Math.max(0,x))}
-function go(i){
- if(i<0||i>unlocked)return;
- target=i;const delta=i-pos;
- if(Math.abs(delta)<.003||reduce){pos=i;auto=null;panel(i);paint(performance.now()/1000);return}
- auto={from:pos,to:i,start:performance.now(),duration:Math.max(400,Math.abs(delta)*4120)};
- panel(-1);
+function showCount(){
+ let r=route[i];$('.counter output').textContent=count;
+ for(let b of field().querySelectorAll('button[data-inc]'))b.disabled=b.dataset.inc<0?count<=r.min:count>=r.max
 }
-function shift(by){
- auto=null;target=cap(target+by);
- if(Math.abs(target-Math.round(target))<.007)target=Math.round(target);
- if(reduce)pos=target;
+function tiles(){
+ let r=route[i];field().innerHTML='<div class="slots" style="--cols:'+r.pieces.length+'">'+r.pieces.map((p,k)=>'<div class="slot '+(run[k]!=null?'active':'')+'">'+(run[k]!=null?r.pieces[run[k]]:k+1)+'</div>').join('')+'</div>'+
+ '<div class="tiles" style="--cols:'+r.pieces.length+'">'+r.pieces.map((s,k)=>'<button class="tile" data-tile="'+k+'" '+(run.includes(k)?'disabled':'')+'>'+s+'</button>').join('')+'</div><div class="footrow">'+small('Подсказка','hint')+small('Сбросить','reset')+'</div>'
 }
-function sky(g,y,dist,s,time){
- const anim=reduce?0:time;
- // Three small gulls with separately articulated wings.
- const drift=((anim*7)%(W*.79)),u=dist*distScale;
- for(let i=0;i<3;i++){
-  let size=Math.max(10,Math.min(W,H)*.019)*(1-.12*i);
-  let x=(W*(mobile?.79:.296)+drift+size*2.4*i-(u*.24)%W+W*2)%(W*1.16)-W*.08;
-  let h=y*(.128+.046*(i%2))+5*Math.sin(anim+i);
-  let wing=.26+.42*Math.sin(anim*3.9-1.32*i);
-  g.save();g.translate(x,h);g.scale(size,size);g.rotate(.11*Math.sin(i+anim*.7));
-  g.fillStyle='#316556';
-  for(let flip of [-1,1]){
-   g.save();g.scale(flip,1);g.rotate(-wing);g.beginPath();g.moveTo(0,.04);g.bezierCurveTo(.22,-.28,.7,-.30,1,-.11);g.quadraticCurveTo(.56,-.2,0,.18);g.closePath();g.fill();g.restore()
-  }g.restore()
+function pairs(){
+ let r=route[i];field().innerHTML='<div class="pairs">'+r.solution.map((p,k)=>{let found=done.has(k),open=found||run.includes(k),type=r.patterns[p];return '<button aria-label="Плитка '+(k+1)+(open?', '+({flower:'цветок',heart:'сердце',leaf:'лист',lock:'замок',key:'ключ'})[type]:'')+'" data-pair="'+k+'" class="match '+(found?'done':open?'open':'')+'" '+(open?'disabled':'')+'>'+(open?icon(type):'?')+'</button>'}).join('')+'</div><div class="footrow"><b class="tag">Пар '+done.size/2+' из 3</b>'+small('Подсказка','hint')+'</div>'
+}
+function beats(seq){
+ let r=route[i];$('.slots').innerHTML=r.solution.map((p,k)=>'<div class="slot '+(k<seq.length?'active':'')+'">'+(k<seq.length?seq[k]+1:'·')+'</div>').join('')
+}
+function flash(k){
+ let b=panel.querySelector('[data-pad="'+k+'"]');if(!b)return;b.classList.add('flash');Song.tap(k,i===2);
+ queue.push(setTimeout(()=>b.classList.remove('flash'),246))
+}
+function playPattern(){
+ if(wait||sampling||view!=='quiz'||route[i].kind!=='echo')return;clearTimers();
+ let sequence=route[i].solution;run=[];sampling=true;beats([]);Song.hush();hint('Запомни порядок огоньков',false);
+ sequence.forEach((k,j)=>queue.push(setTimeout(()=>{flash(k);beats(sequence.slice(0,j+1))},j*506)));
+ queue.push(setTimeout(()=>{sampling=false;hint('Теперь твоя очередь',false);beats([])},sequence.length*506+363))
+}
+function error(node){
+ hint(route[i].hint);if(node){node.classList.remove('wrong');void node.offsetWidth;node.classList.add('wrong');later(()=>node.classList.remove('wrong'),620)}
+}
+function answer(b){
+ if(wait||view!=='quiz')return;
+ const r=route[i],d=b.dataset;
+ if(d.pick!=null){
+    if(+d.pick!==r.solution){error(b);b.setAttribute('aria-invalid',true);return}
+    win();return
+ }
+ if(d.inc){count=clamp(count+Number(d.inc),r.min,r.max);showCount();hint('');return}
+ if(d.tile!=null){
+   let k=+d.tile;if(run.includes(k))return;run.push(k);tiles();
+   if(run.length<r.solution.length)return;
+   wait=true;
+   if(run.every((el,j)=>el===r.solution[j])){later(win,450);return}
+   error($('.slots'));later(()=>{run=[];wait=false;tiles()},1150);return
+ }
+ if(d.pair!=null){
+    let k=+d.pair;if(done.has(k)||run.includes(k))return;
+    run.push(k);pairs();if(run.length===1)return;
+    let [a,b]=run;wait=true;
+    if(r.solution[a]===r.solution[b]){
+       done.add(a);done.add(b);run=[];wait=false;hint('');pairs();if(done.size===r.solution.length){wait=true;later(win,450)}
+    }else{later(()=>{run=[];wait=false;pairs()},820)}
+    return
+ }
+ if(d.pad!=null){
+    if(sampling)return;
+    clearTimers();for(let e of panel.querySelectorAll('.pad'))e.classList.remove('flash');
+    let k=+d.pad;flash(k);run.push(k);beats(run);hint('');
+    if(run.some((v,j)=>v!==r.solution[j])){error($('.slots'));run=[];wait=true;later(()=>{wait=false;beats([])},770);return}
+    if(run.length===r.solution.length){wait=true;later(win,500)}
  }
 }
-function paint(time){
- const travel=pos*run,stop=Math.abs(pos-Math.round(pos)),s=Math.min(1,stop*5),phase=s*s*(3-2*s);
- const sy=baseY+phase*rise,x=baseX+phase*W*(mobile?.109:.106);
- const fresh=lastD!==pos;
- if(fresh){
-  let a=Math.min(3,Math.floor(pos+.50));
-  if(a!==scene){
-   scene=a;$('#place span').textContent=names[a];stage.setAttribute('aria-label','Кикимора. '+names[a])
-  }
-  hero.style.transform='translate3d('+Math.round(x-282*distScale)+'px,'+Math.round(sy-588*distScale)+'px,0)';
-  lastD=pos;progress()
- }
- Panorama.scene(road,W,H,pos,baseY,x,sy,walkH,phase,travel,distScale,mobile,reduce?0:time);
- sky(road,sy,travel,phase,time);
- if(!ready)return;
- ct.setTransform(1,0,0,1,0,0);ct.clearRect(0,0,hero.width,hero.height);
- ct.setTransform(distScale*dpr,0,0,distScale*dpr,0,0);
- Puppet.draw(ct,travel,Math.min(1,stop*27),time,current<0?-1:time-gesture,reduce,mood,Math.max(0,current))
+function win(){
+ if(view!=='quiz')return;
+ if(i===solved){solved+=1;memo('earned',solved)}
+ reward(true)
 }
-let prev=performance.now(),lastPaint=0;
-function animate(t){
- const dt=Math.min(45,t-prev);prev=t;
- if(auto){
-  let z=Math.max(0,Math.min(1,(t-auto.start)/auto.duration));
-  let v=z<.12?z*z/.24:z>.88?.88-(1-z)*(1-z)/.24:z-.06;
-  pos=cap(auto.from+(auto.to-auto.from)*v/.88);if(z>=1){pos=auto.to;auto=null;quietUntil=t+140}
- }else{
-  let step=(target-pos)*(1-Math.exp(-dt/(drag?26:53))),limit=dt*.00064;
-  pos=cap(pos+Math.min(limit,Math.max(-limit,step)));if(Math.abs(target-pos)<.00045)pos=target
- }
- let foot=Math.floor(pos*8+.05);
- if(foot!==stepNo){stepNo=foot;tone(130+(foot%2)*15,.104,.026,0,'triangle')}
- let resting=!auto&&!drag&&Math.abs(pos-Math.round(pos))<.001&&Math.abs(target-pos)<.001;
- if(resting)panel(Math.round(pos));else if(Math.abs(pos-Math.round(pos))>.006)panel(-1);
- if(pos!==lastD||t-lastPaint>33&&(!reduce||t-gesture*1000<1600)){paint(t/1000);lastPaint=t}
- requestAnimationFrame(animate)
+function reward(fresh=false){
+ if(i>=solved)return;
+ const r=route[i];mode('reward');answered=t;
+ if(fresh)Song.cue(i);
+ render('<article class="card reward"><div class="headrow"><button class="collected" data-act="playnote" aria-label="Послушать звук '+r.sound+'">'+icon('note')+' '+r.sound+'</button><span class="tag">'+fmt(i+1)+' / '+n+'</span></div><h2>'+r.title+'</h2><p>'+r.fact+'</p>'+footer('<a target="_blank" rel="noopener noreferrer" href="'+r.link+'">Источник ↗</a>',i===n-1?'Вся мелодия':'Дальше',i===n-1?'finish':'travel')+'</article>')
 }
-$('#forward').onclick=()=>go(Math.min(unlocked,Math.floor(pos+.002)+1));
-$('#brand').onclick=e=>{e.preventDefault();go(0)};
-addEventListener('resize',resize);
-addEventListener('wheel',e=>{
- if(e.ctrlKey)return;
- e.preventDefault();keyboard=false;if(performance.now()<quietUntil)return;
- let dy=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
- if(auto)target=pos;let v=dy*(e.deltaMode===1?18:e.deltaMode===2?H:1)/Math.max(930,W*.86);
- shift(Math.min(.137,Math.max(-.137,v)))
+function ending(play=true){
+ if(solved!==n)return;i=n-1;mode('end');
+ render('<article class="card final">'+head('Все 15 звуков собраны')+'<h2>Вот как поёт Тюмень!</h2><p>«Капля, хлопки, перезвон… А последнее „гав“ — моё!» — радуется Мотя.</p><div class="footrow">'+small('Все места','atlas')+nav('Послушать','playall')+'</div><div class="footrow">'+small('Новая игра','again')+'<a href="https://aysad26.github.io/svetlaya-nechist/" target="_blank" rel="noopener">К героям книг ↗</a></div></article>');
+ if(play&&Song.on)Song.final()
+}
+function walk(automatic=true){
+ if(view!=='reward'||solved<=i||i===n-1)return;
+ const pointer=drag;
+ from=i;mode('travel');drag=pointer;pos=from;target=from+(automatic?1:0);auto=automatic;dist=0;
+ travel.innerHTML='<div class="trail"><span>Дальше — '+route[i+1].place+'<small hidden></small></span><button data-act="auto" class="go"></button></div>';
+ travel.querySelector('button').onclick=()=>{auto=!auto;target=auto?from+1:pos;updateTrail()};
+ updateTrail();Town.prime(from+1);Town.prime(from+2);
+}
+function updateTrail(){
+ let tip=travel.querySelector('small');tip.hidden=auto;tip.textContent=Town.portrait?'Веди пальцем влево':'Прокручивай колесо мыши или жми →';
+ let btn=travel.querySelector('button');btn.innerHTML=auto?'Остановиться':'Идти дальше'+icon('arrow');
+ btn.setAttribute('aria-label',auto?'Остановить шаг и идти прокруткой':'Идти автоматически');
+}
+function go(step){
+ if(guide.open||view==='intro'||view==='end')return;
+ if(view==='reward'&&step>0&&age>.32&&i<n-1)walk(false);
+ if(view!=='travel')return;
+ auto=false;updateTrail();
+ target=clamp(target+step,from,from+1);dirty=true;
+}
+function sound(want){
+ let ok=Song.toggle(want);initAudio=true;pref=ok?'1':'0';memo('music',pref);$('#music').setAttribute('aria-pressed',ok);$('#music').setAttribute('aria-label',ok?'Выключить музыку':'Включить музыку');$('#music').title=ok?'Выключить музыку':'Включить музыку';if(want&&!ok)toast('Звук недоступен, но все задания можно пройти без него')
+}
+function wake(){if(!initAudio&&pref!=='0')sound(true)}
+function drawGuide(){
+ $('#notes').textContent='Собрано звуков '+solved+' из '+n+'. '+(solved<n?'Открывай новые места по порядку.':'Можно вернуться в любое место.');
+ $('#places').innerHTML=route.map((item,j)=>'<button type="button" class="'+(j===i?'current':'')+'" data-stop="'+j+'" '+(j>solved?'disabled':'')+'><span>'+fmt(j+1)+'</span>'+item.place+(j<solved?icon('note'):'')+'</button>').join('');
+ $('#calm').textContent=calm?'Включить движение':'Уменьшить движение';$('#restart').textContent='С начала';$('#restart').hidden=!solved;
+}
+function menu(){drawGuide();if(!guide.open)guide.showModal();guide.scrollTop=0}
+function again(){
+ if(!solved){guide.close();wake();enter(0);return}
+ if(!guide.open)guide.showModal();
+ $('#notes').textContent='Сейчас собрано звуков '+solved+' из 15. Начать заново и сбросить прогресс?';
+ $('#places').innerHTML='<button data-reset="yes">Да, начать заново</button><button data-reset="no">Сохранить прогресс</button>';$('#restart').hidden=true
+}
+guide.addEventListener('close',()=>{dirty=true;last=performance.now()});
+$('#closeGuide').onclick=()=>guide.close();
+guide.onclick=e=>{
+ if(e.target===guide){let box=guide.getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)guide.close();return}
+ let b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.stop!=null){
+   let j=+b.dataset.stop;if(j>solved)return;
+   guide.close();wake();enter(j)
+ }else if(b.dataset.reset==='yes'){guide.close();memo('earned',0);solved=0;wake();enter(0)}
+ else if(b.dataset.reset==='no')guide.close()
+};
+function setCalm(){app.toggleAttribute('data-calm',calm);memo('calm',calm?'1':'0');dirty=true}
+$('#calm').onclick=()=>{calm=!calm;setCalm();drawGuide()};
+$('#restart').onclick=again;
+$('#atlas').onclick=menu;$('#home').onclick=cover;
+$('#music').onclick=()=>{sound(!Song.on);if(Song.on&&view==='end')Song.final()};
+const actions={
+ begin(){wake();enter(0)},resume(){wake();enter(solved)},result(){wake();ending()},again,
+ speak(){enter(i)},quiz:task,reward(){reward()},travel(){walk(true)},finish:ending,
+ hint(){hint(route[i].hint)},reset(){task()},rhythm:playPattern,
+ count(){if(count===route[i].solution)win();else error($('.counter'))},
+ playnote(){if(!Song.on)sound(true);Song.cue(i)},atlas:menu,playall(){if(!Song.on)sound(true);Song.final();toast('Пятнадцать огоньков · мелодия города')}
+};
+panel.onclick=e=>{let b=e.target.closest('button');if(!b||b.disabled||guide.open)return;
+ let action=b.dataset.act;if(action&&actions[action])actions[action]();else answer(b)
+};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Tab')focused=true;
+ if(guide.open)return;
+ if(e.key==='Escape'){menu();return}
+ if(view==='intro'&&e.key==='Enter'&&document.activeElement===document.body){e.preventDefault();panel.querySelector('button')?.click();return}
+ if(view==='quiz'&&/^[1-6]$/.test(e.key)){let b=field()?.querySelectorAll('.choice,.pad,.tile,.match')[+e.key-1];if(b&&!e.repeat)b.click();return}
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    if(view==='quiz'&&route[i].kind==='count'){field().querySelector('[data-inc="'+(e.key==='ArrowRight'?1:-1)+'"]')?.click();return}
+    e.preventDefault();go(e.key==='ArrowRight'?.107:-.107)
+ }
+ if(view==='travel'&&(e.code==='Space'||e.key==='Enter')&&document.activeElement!==travel.querySelector('button')){e.preventDefault();if(!e.repeat)travel.querySelector('button').click()}
+});
+document.addEventListener('pointerdown',()=>focused=false);
+function down(e){
+ if((view!=='travel'&&view!=='reward')||e.button!==0)return;
+ if(view==='travel'){target=pos;auto=false;updateTrail()}
+ canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,e.pointerId]
+}
+function shift(e){
+ if(!drag||drag[2]!==e.pointerId)return;
+ const dx=drag[0]-e.clientX,dy=drag[1]-e.clientY;
+ let diff=Math.abs(dx)>Math.abs(dy)?dx:dy;if(!diff)return;
+ go(diff/(Town.width*(Town.portrait?1.02:.76)));drag=[e.clientX,e.clientY,e.pointerId]
+}
+canvas.onpointerdown=down;canvas.onpointermove=shift;canvas.onpointercancel=canvas.onlostpointercapture=canvas.onpointerup=()=>drag=null;
+window.addEventListener('wheel',e=>{
+ if(e.ctrlKey||guide.open||e.target.closest('.card')&&e.target.closest('.card').scrollHeight>e.target.closest('.card').clientHeight)return;
+ const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+ if(d&&(view==='travel'||view==='reward')){e.preventDefault();go(d*(e.deltaMode===1?19:e.deltaMode===2?590:1)/(Town.portrait?690:1100))}
 },{passive:false});
-addEventListener('pointerdown',e=>{
- keyboard=false;if(e.button!==0||e.target.closest('button,a'))return;
- if(auto){auto=null;target=pos}
- drag={x:e.clientX,y:e.clientY,start:target,id:e.pointerId};stage.classList.add('grabbing');
-});
-addEventListener('pointermove',e=>{
- if(!drag||drag.id!==e.pointerId)return;
- let x=drag.x-e.clientX,y=drag.y-e.clientY;let val=Math.abs(y)>Math.abs(x)?y:x;
- target=cap(drag.start+val/Math.max(508,W*.81));if(reduce)pos=target;
-});
-function release(){if(!drag)return;drag=null;stage.classList.remove('grabbing');if(Math.abs(target-Math.round(target))<.07)target=Math.round(target)}
-addEventListener('pointerup',release);addEventListener('pointercancel',release);
-addEventListener('keydown',e=>{
- keyboard=true;
- if(e.key==='Home'){e.preventDefault();go(0)}
- if(e.key==='Escape'&&auto){auto=null;target=pos}
- if(['ArrowRight','ArrowDown','PageDown','ArrowLeft','ArrowUp','PageUp'].includes(e.key)){
-  e.preventDefault();let back=['ArrowLeft','ArrowUp','PageUp'].includes(e.key);go(back?Math.max(0,Math.ceil(pos-.004)-1):Math.min(unlocked,Math.floor(pos+.004)+1))
- }
-});
-addEventListener('island-ready',()=>{if(W)paint(performance.now()/1000)});
-resize();panel(0);progress();
-Puppet.ready.then(()=>{ready=true;gesture=performance.now()/1000;paint(performance.now()/1000)}).catch(()=>{hero.style.background='url(art/KikaWalk.webp) center / contain no-repeat'});
-requestAnimationFrame(animate)
-
+function draw(){
+ Town.draw({view,pos,i,t,age,calm,move,solved,dist,talk,elapsed:t-answered});
+}
+function update(now){
+ requestAnimationFrame(update);
+ if(!ready||document.hidden||guide.open)return;
+ let dt=Math.min(.08,(now-last)/1000);
+ if(last&&dt<(view==='travel'?1/65:1/32)&&!dirty)return;
+ last=now;t+=dt;age=t-start;
+ if(view==='travel'){
+   const gap=target-pos;
+   const space=Town.geometry('talk');
+   const stride=space.stride/space.world*1200;
+   const rtime=calm?.28:stride/444;
+   let v=Math.sign(gap)*Math.min(1/rtime,Math.abs(gap)*11);
+   let step=Math.sign(gap)*Math.min(Math.abs(gap),Math.abs(v)*dt);
+   if(Math.abs(gap)<.0011)step=gap;
+   pos=clamp(pos+step,from,from+1);
+   dist=(pos-from)*stride;
+   move+=((Math.min(1,Math.abs(step/Math.max(.001,dt))*rtime))-move)*Math.min(1,dt*13);
+   if(pos>=from+1-.00003){enter(from+1)}
+ }else if(calm&&!dirty)return;
+ draw();dirty=false;
+}
+function resize(){Town.fit();dirty=true;if(ready){draw();canvas.classList.add('painted')}}
+window.addEventListener('walkimage',()=>{dirty=true});
+window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);
+document.addEventListener('visibilitychange',()=>{last=0;Song.pause(document.hidden);dirty=true});
+app.toggleAttribute('data-calm',calm);cover();requestAnimationFrame(update);
+Town.ready.then(()=>{ready=true;resize();Town.prime(1);document.fonts.ready.then(resize)}).catch(()=>toast('Не все рисунки загрузились. Обнови страницу.'));
+})();
