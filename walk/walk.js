@@ -101,7 +101,7 @@ function toast(msg){alert.hidden=false;alert.textContent=msg;clearTimeout(toastI
 function mode(v){
  Speech.stop();if(v!=='talk'&&v!=='end')review=false;
  if(view==='end'&&v!=='end')Song.stopCoda();
- change++;clearTimers();view=v;app.dataset.view=v;start=t;age=0;drag=null;wait=false;sampling=false;alert.hidden=true;dirty=true;
+ change++;clearTimers();measure=true;view=v;app.dataset.view=v;start=t;age=0;drag=null;wait=false;sampling=false;alert.hidden=true;dirty=true;
  if(v!=='travel'){move=0;auto=false;target=pos=i;dist=0}
  meter.hidden=v==='intro';credits.hidden=v!=='intro';travel.hidden=v!=='travel';panel.hidden=v==='travel';label.hidden=v==='intro'||v==='travel';label.textContent=route[i].place;
  app.toggleAttribute("data-water",i===6||i===7);Song.place(i);updateMeter();Town.prime(i);if(v!=='intro'){Town.prime(i+1);Town.prime(i-1)}
@@ -354,8 +354,26 @@ window.addEventListener('wheel',e=>{
  const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
  if(d&&(view==='travel'||view==='reward')){e.preventDefault();go(d*(e.deltaMode===1?19:e.deltaMode===2?590:1)/(Town.portrait?690:1100))}
 },{passive:false});
+// Card entrance animations are transforms. Read the layout box only on
+// content or viewport changes, so a new speaker never makes the street bob.
+let bounds=null,measure=true;
+function measureAgain(){measure=dirty=true}
+if(window.ResizeObserver){
+ const layout=new ResizeObserver(measureAgain);
+ [panel,travel,label].forEach(el=>layout.observe(el))
+}
 function draw(){
- Town.draw({view,pos,i,t,age,calm,move,solved,dist,talk,elapsed:t-answered,voice:Speech.pose()});
+ if(measure){
+   measure=false;
+   bounds=null;
+   if(Town.portrait&&Town.width<=600&&view!=='intro'){
+     const moving=view==='travel';
+     const bottom=(moving?travel:panel).offsetTop;
+     const top=moving?Town.height*.10:label.offsetTop+label.offsetHeight;
+     if(bottom>top)bounds={top,bottom}
+   }
+ }
+ Town.draw({view,pos,i,t,age,calm,move,solved,dist,talk,elapsed:t-answered,voice:Speech.pose(),bounds});
 }
 function update(now){
  requestAnimationFrame(update);
@@ -378,7 +396,7 @@ function update(now){
  }else if(calm&&!dirty)return;
  draw();dirty=false;
 }
-function resize(){Town.fit();dirty=true;if(ready){draw();canvas.classList.add('painted')}}
+function resize(){Town.fit();measureAgain();if(ready){draw();canvas.classList.add('painted')}}
 window.addEventListener('walkimage',()=>{dirty=true});
 window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{last=0;Song.pause(document.hidden);dirty=true});

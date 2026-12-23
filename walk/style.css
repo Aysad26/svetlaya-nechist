@@ -308,3 +308,17 @@ h1{font-size:6.9vh;top:calc(var(--top) + 61px)}.startblock{bottom:calc(var(--bot
 #loading.interrupted #loading-percent,#loading.interrupted #loading-track{display:none}
 #loading[data-calm],#loading[data-calm] #loading-track:before{transition:none}
 @media(max-height:390px){.load-scene{width:min(75vw,52dvh)}.load-info{row-gap:8px}#loading{gap:9px}#loading-retry{font-size:14px}}
+
+/* A listening portrait occupies the space already reserved for the reply.
+   The real text still sets the final height, even before its voice starts. */
+@media (orientation:portrait) and (max-width:600px),(max-width:530px) and (min-height:520px){
+ .conversation .reply{animation:none}
+ .conversation.held .reply{visibility:visible}
+ .conversation.held .reply p{position:relative;visibility:hidden;animation:none}
+ .conversation.held .reply p::before{
+   content:"";visibility:visible;position:absolute;left:.09em;top:.43em;
+   width:.36em;height:.36em;border-radius:50%;background:var(--pine);
+   box-shadow:.68em 0 #499384,1.36em 0 #92b9a3;
+ }
+ .conversation .reply p{animation:reply .27s ease var(--say,0s) both}
+}

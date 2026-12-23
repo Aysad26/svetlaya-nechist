@@ -83,14 +83,15 @@ function getActor(id,t,active,calm,lip){
  return actor
 }
 const canvas=document.querySelector('#city'),c=canvas.getContext('2d',{alpha:false});
-let W,H,M,S,ratio,compact;
-function fit(){W=canvas.clientWidth;H=canvas.clientHeight;M=matchMedia('(orientation:portrait),(max-width:530px) and (min-height:520px)').matches;compact=H<=715;ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(4500000/W/H));canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);S=M?Math.min(W/410,H/790):Math.min(W/1300,H/824);c.setTransform(ratio,0,0,ratio,0,0)}
+let W,H,M,S,ratio,compact,streetCamera;
+function fit(){if(W!==canvas.clientWidth||H!==canvas.clientHeight)streetCamera=null;W=canvas.clientWidth;H=canvas.clientHeight;M=matchMedia('(orientation:portrait),(max-width:530px) and (min-height:520px)').matches;compact=H<=715;ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(4500000/W/H));canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);S=M?Math.min(W/410,H/790):Math.min(W/1300,H/824);c.setTransform(ratio,0,0,ratio,0,0)}
 fit();
-function plateau(g,cx,gy,scroll,depth,t,intro,night,s,calm){
+function plateau(g,cx,gy,scroll,depth,t,intro,night,s,calm,frame){
  const dusk=(a,b)=>'rgb('+a.map((v,k)=>Math.round(v+(b[k]-v)*night)).join(',')+')';
  g.fillStyle=dusk([252,243,218],[255,214,167]);g.fillRect(0,0,W,H);
  let sunY=gy-s*(M?156:325),r=s*(M?87:189);
  if(!intro&&M){sunY=gy-s*125;r=s*74}
+ if(frame){sunY=gy-frame.horizon;r=Math.min(92*s,frame.sky*.237)}
  let sunX=cx+(intro?1:-1)*s*(M?77:125)+s*(M?18:39)*Math.sin(scroll/(460*s));
  oval(g,sunX,sunY,r,r,dusk([255,184,75],[247,113,61]));
  let start=intro&&!M?W*.43:0;
@@ -98,6 +99,7 @@ function plateau(g,cx,gy,scroll,depth,t,intro,night,s,calm){
  for(let i=-1;i<7;i++){
    let inc=(M?155:301)*s,slot=Math.floor(wind/inc),k=slot+i;
    let x=start+(i-frac(wind/inc))*inc,y=gy-(M?134:253)*s-(1+Math.sin(k*3.77+.42))*(M?29:71)*s;
+   if(frame)y=gy-frame.sky*(.57+.26*(.5+.5*Math.sin(k*3.77+.42)));
    if(y<14||x>W||x+(M?180:330)*s<start)continue;
    g.save();g.translate(x,y);let k2=(.94+.3*Math.cos(k*11))*s*(M?.45:.9);g.scale(k2,k2);fill(g,mist,k%2?'#bbd2c762':'#fffdf3dc');g.restore();
  }
@@ -209,11 +211,37 @@ function props(g,x,y,w,h,r,t,won,age,s){
 // Ground, houses and foot shadows are computed in the same street coordinates.
 const measures={bath:.638,theatre:.635,cats:.651,garden:.642,bridge:.566,river:.640,trinity:.634,street:.47,tower:.764,museum:.616,circus:.524,fountain:.698,sign:.713,house:.493,wheel:1};
 const offset={0:.018,2:0,3:.004,4:0,5:0,6:0,8:.002,11:.032,12:.02,14:.006,15:.016,17:.034,19:.052,20:.022};
+// On a phone the card may take anywhere from two lines to half the screen.
+// Its untransformed top is the near edge of the street, including safe insets.
+
+function frameStreet(z,bounds,now,calm,trav,pos){
+ const room=bounds.bottom-bounds.top;
+ const bWidth=Math.min(W*.944,room*1.31);
+ const building=Math.min(W*.684,room*.727);
+ const floorGap=clamp((room-Math.min(building,bWidth*.64))*.37,19*S,Math.min(105*S,room*.21));
+ const near=bounds.bottom-floorGap;
+ const arc=trav&&!calm?Math.sin(pi*frac(pos))**2:0;
+ const target=trav?bounds.bottom-Math.min(floorGap,(86-18*arc)*S):near;
+ // Ease changes of camera height without moving the controls. When a taller
+ // card arrives, let the characters clear its edge during the page entrance.
+ if(!streetCamera||calm)streetCamera={base:target,time:now};
+ const dt=clamp(now-streetCamera.time,0,.1);
+ const diff=target-streetCamera.base;
+ let base=target-diff*Math.exp(-dt*(diff<0?24:13));
+ if(Math.abs(diff)<.35)base=target;
+ streetCamera={base,time:now};
+ const depth=Math.min(z.h*.16,(base-bounds.top)*.12);
+ const y=base-depth;
+ const sky=Math.max(28,y-bounds.top);
+ const horizon=sky*.66;
+ return {...z,base,y,bh:building,maxW:bWidth,sky,horizon};
+}
 const geometry=(view)=>{
  let intro=view==='intro',trav=view==='travel';
  let y=H*(M?(intro?.655:trav?.607:(compact?.427:.436)):(intro?.743:.75)),x=W*(M?.5:intro?.723:trav?.50:W/H<1.41?.272:.288);
  let bh=M?(intro?Math.min(H*.278,W*.53):trav?Math.min(H*.338,W*.638):Math.min(H*(compact?.254:.288),W*.531)):H*(intro?.526:.516);
  let h=M?Math.min(H*(intro?.238:trav?.298:.213),W*.449):Math.min(H*(intro?.492:.458),W*(intro?.31:.286));
+ if(M&&W<=600&&!intro&&!trav)h=Math.min(H*.248,W*.452);
  let base=y+Math.max(h*(M?.198:.21),S*13);
  if(M&&!intro&&!trav)base=Math.min(H*(compact?.453:.472),base);
  let maxW=M?.814*W:intro?.476*W:W/H<1.41?.455*W:.478*W;
@@ -362,17 +390,65 @@ function riverside(pos,t,y,focus,stride,solved,streetY){
  if(x-u*.90>W||x+stride+u*.815<0)return;
  shore(c,x,y,u,stride,t,M,false,solved>7?4:window.quayLights||0,(streetY-y)*1000/u)
 }
-function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed,voice}){
- let intro=view==='intro',trav=view==='travel',r=route[i],z=geometry(trav?'talk':view),{x,y,h,bh,base,dx,stride,maxW}=z;
+// Rowan at the two near edges, in the same inks as the book cover.
+// Grow from outside the frame and let the paper conceal the stem ends.
+const blade=new Path2D('M0 0C-4 -11 1 -23 8 -29C15 -17 10 -4 0 0');
+const fallen=new Path2D('M0 0L-11 -3L-7 -5L-13 -11L-5 -9L-4 -16L1 -10L7 -14L6 -7L13 -7L8 -3L10 0Z');
+function verge(g,bounds,base,t,pos,s,trav){
+ const air=bounds.bottom-base;
+ if(air<11*s)return;
+ const factor=Math.min(s,air/68);
+ const edge=bounds.bottom+(trav?30:4)*factor;
+ function sprig(x,d,size,lean,paint){
+   g.save();g.translate(x,edge);
+   g.scale(d*size,size);g.rotate(lean);
+   stroke(g,'M-24 7Q21 -1 56 -44M9 -7Q17 -20 12 -41M29 -18Q49 -18 64 -27','#164f43',2.55);
+   const leaves=[[8,-8,-.63,1.24],[12,-24,-1,.89],[13,-27,.22,.90],[24,-13,-.38,1.03],[33,-22,.9,1.18],[40,-29,-.53,.91],[47,-36,.79,.77],[53,-42,.4,.64],[16,-9,1.36,1.05]];
+   for(let j=0;j<leaves.length;j++){
+     let [a,b,tilt,f]=leaves[j];
+     g.save();g.translate(a,b);g.rotate(tilt);g.scale(f,f);
+     fill(g,blade,paint[j%paint.length]);
+     if(j%3===1)line(g,0,0,5,-18,'#f3cb6c',1.25);
+     g.restore()
+   }
+   for(const [a,b] of [[9,-45],[18,-41],[9,-35],[56,-31],[63,-25],[53,-22]]){
+     oval(g,a,b,5.7,5.7,red);oval(g,a+1,b-2.3,1.85,1.6,sun)
+   }
+   g.restore()
+ }
+ const wind=.024*Math.sin(t*1.4);
+ const drift=5*factor*Math.sin(pos*TAU);
+ const near=trav?1.32*factor:factor;
+ sprig(-4*factor-drift,1,1.20*near,.11+wind,[teal,'#557b3b','#8a9e44','#185744']);
+ sprig(W+2*factor-1.15*drift,-1,.96*near,-.08-wind,['#76913e',teal,'#185744','#569152']);
+ // A few windblown leaves lie flat on the paving; the middle stays open.
+ const step=W*1.07;
+ for(let i=0;i<3;i++){
+   const x=frac([.34,.42,.72][i]-pos*1.46)*step-.035*W;
+   const y=base+air*[.53,.71,.37][i];
+   const fade=clamp((Math.min(x,W-x)/W-.105)/.105,0,1);
+   if(!fade)continue;
+   const u=factor*[.8,.43,.64][i];
+   g.save();g.globalAlpha=fade;g.translate(x,y);g.scale(u,u);
+   oval(g,1,1,13,2,'#ab6f362b');
+   g.scale(1,.54);g.rotate(i*1.46-.64);
+   fill(g,fallen,['#dc8a32','#bb7833','#e6a738'][i]);
+   line(g,-1,-7,.4,6,'#ab5929',1.55);g.restore()
+ }
+}
+function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed,voice,bounds}){
+ let intro=view==='intro',trav=view==='travel',r=route[i],z=geometry(trav?'talk':view);
+ if(bounds)z=frameStreet(z,bounds,t,calm,trav,pos);else streetCamera=null;
+ let {x,y,h,bh,base,dx,stride,maxW}=z;
  const pan=trav&&!calm?Math.sin(pi*frac(pos))**2:0;
  const lateral=W*(M?0:.157)*pan;
  let sceneX=x+lateral;
  let p=pos*stride;
  let alt=calm?0:t,k=Math.max(x-dx,h*.51+W*.009)+lateral;
- if(M&&trav){let down=H*.176*pan;y+=down;base+=down;}
+ if(M&&trav&&!bounds){let down=H*.176*pan;y+=down;base+=down;}
  c.lineJoin='round';c.lineCap='round';c.globalAlpha=1;
  let evening=intro?0:clamp((pos-10)/3,0,1);
- plateau(c,sceneX,y,p,1,alt,intro,evening,S,calm);
+ plateau(c,sceneX,y,p,1,alt,intro,evening,S,calm,bounds?z:null);
  // The horizon, building footprints and walking line are distinct planes.
  const streetY=y+(base-y)*(M?.43:.53);
  if(!intro)riverside(pos,alt,y,sceneX,stride,solved,streetY);
@@ -441,6 +517,7 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed,voice})
     if(!intro)botanical(c,W-12*S,H+6*S,1.49*S,alt,true);
     if(!intro)botanical(c,31*S,H+6*S,1.13*S,alt,false)
  }
+ if(bounds)verge(c,bounds,base,alt,pos,S,trav);
  if(!calm&&view==='reward'&&age<2.3){
    for(let j=0;j<30;j++){let q=clamp((age-.027*j)/1.47,0,1);if(q===1||q===0)continue;
     let ang=(.089+j*.034)*pi,X=x+Math.cos(ang)*h*.79*q,Y=base-h*.48-h*q*(1.45+Math.sin(ang)*.62)+1.98*h*q*q;
