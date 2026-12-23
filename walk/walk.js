@@ -123,10 +123,20 @@ function cover(){
 }
 function head(title,add=''){return '<div class="headrow"><span class="tag">'+title+'</span>'+add+'</div>'}
 function footer(link,title,id){return '<div class="footrow">'+link+nav(title,id)+'</div>'}
+// Square portrait window, independent of the full illustration's height.
+// [centre x, centre y, diameter] in the same 256-unit space used in friends.js.
+const portraitWindows={
+  kika:[137,119,224],
+  0:[151,47,120],17:[124,70,158],23:[160,63,116],20:[174,172,137],
+  6:[116,61,122],19:[105,90,132],2:[127,69,124],8:[122,58,108],
+  9:[142,51,102],12:[97,135,167],15:[130,58,130],4:[72,151,153],
+  14:[160,54,98],3:[112,120,152],5:[111,118,215]
+};
 function speaker(name,line,pic,reply=false){
- const heads={0:[2.55,59,15],2:[1.88,54,22],3:[4.23,47.6,13.5],23:[4.05,56,13.6],4:[2.46,35,37],5:[1.62,43,29],6:[2.16,53,22],8:[3.45,53,14],9:[3.9,55,12],10:[3.9,48,12],12:[2.03,48,29],14:[4.08,58.2,10.4],15:[2.26,61,19],17:[3.25,50,15],19:[2.78,44,19],20:[2.67,57,34]};
- let [scale,x,y]=reply?heads[route[i].guest]:[1,50,50];
- return '<div class="speech '+(reply?'reply':'')+'"><div class="portrait"><img alt="" src="'+pic+'" style="--scale:'+scale+';--faceX:-'+x+'%;--faceY:-'+y+'%'+'"></div><div><b class="byline">'+name+'</b><p>'+line+'</p></div></div>'
+ const [cx,cy,diameter]=portraitWindows[reply?route[i].guest:'kika'];
+ const pct=n=>(100*n/diameter).toFixed(3)+'%';
+ const crop='width:'+pct(256)+';left:'+pct(diameter/2-cx)+';top:'+pct(diameter/2-cy);
+ return '<div class="speech '+(reply?'reply':'')+'"><div class="portrait"><img alt="" draggable="false" src="'+pic+'" style="'+crop+'"></div><div><b class="byline">'+name+'</b><p>'+line+'</p></div></div>'
 }
 function enter(num,listen=false){
  if(num<0||num>=n||num>solved&&!listen)return;
@@ -164,8 +174,15 @@ function tiles(){
  let r=route[i];field().innerHTML='<div class="slots" style="--cols:'+r.pieces.length+'">'+r.pieces.map((p,k)=>'<div class="slot '+(run[k]!=null?'active':'')+'">'+(run[k]!=null?r.pieces[run[k]]:k+1)+'</div>').join('')+'</div>'+
  '<div class="tiles" style="--cols:'+r.pieces.length+'">'+r.pieces.map((s,k)=>'<button class="tile" data-tile="'+k+'" '+(run.includes(k)?'disabled':'')+'>'+s+'</button>').join('')+'</div><div class="footrow">'+small('Подсказка','hint')+small('Сбросить','reset')+'</div>'
 }
+const patternNames={leaf:'зелёный листок',flower:'алый цветок',heart:'золотое сердечко'};
 function pairs(){
- let r=route[i];field().innerHTML='<div class="pairs">'+r.solution.map((p,k)=>{let found=done.has(k),open=found||run.includes(k),type=r.patterns[p];return '<button aria-label="Плитка '+(k+1)+(open?', '+({flower:'цветок',heart:'сердце',leaf:'лист',lock:'замок',key:'ключ'})[type]:'')+'" data-pair="'+k+'" class="match '+(found?'done':open?'open':'')+'" '+(open?'disabled':'')+'>'+(open?icon(type):'?')+'</button>'}).join('')+'</div><div class="footrow"><b class="tag">Пар '+done.size/2+' из 3</b>'+small('Подсказка','hint')+'</div>'
+ const r=route[i];
+ field().innerHTML='<div class="pairs">'+r.solution.map((p,k)=>{
+   const found=done.has(k),open=found||run.includes(k),type=r.patterns[p];
+   const label='Плитка '+(k+1)+(open?', '+patternNames[type]:'')+(found?', пара найдена':'');
+   const face=open?icon(type):'<span class="mystery" aria-hidden="true">?</span>';
+   return '<button type="button" aria-label="'+label+'" data-pair="'+k+'" class="match'+(found?' done':open?' open':'')+'"'+(open?' data-pattern="'+type+'" disabled':'')+'>'+face+'</button>'
+ }).join('')+'</div><div class="footrow"><b class="tag">Пар '+done.size/2+' из 3</b>'+small('Подсказка','hint')+'</div>'
 }
 function beats(seq){
  let r=route[i];$('.slots').innerHTML=r.solution.map((p,k)=>'<div class="slot '+(k<seq.length?'active':'')+'">'+(k<seq.length?seq[k]+1:'·')+'</div>').join('')
