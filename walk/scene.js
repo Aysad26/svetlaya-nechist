@@ -16,7 +16,6 @@ function line(g,x,y,X,Y,col,l){g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strok
 function glimmer(g,x,y,size,opacity){if(opacity<=0)return;g.save();g.translate(x,y);g.scale(size/10,size/10);g.globalAlpha*=opacity;fill(g,'M-6 1Q0 0 0 -12Q1 -1 7 0Q0 2 0 12Q-1 2 -6 1',light);g.restore()}
 // The rim, base and suspended cars are separate prints on the same sheet.
 // Each pair of numbers is a real rivet in the painting, not a regular polygon.
-const pins=[[454,65],[583,84],[696,144],[783,230],[847,342],[871,484],[853,612],[802,726],[720,819],[606,888],[452,918],[291,891],[177,818],[96,725],[44,612],[30,484],[57,342],[120,230],[211,144],[324,84]];
 const tales=[[12,112,130],[152,111,132],[292,107,131],[432,111,132],[572,113,128]];
 const arch=new Path2D('M1112 465V248Q1155 161 1256 158Q1357 161 1393 248V465Z');
 function loadFair(){
@@ -27,26 +26,13 @@ function fair(g,W,H,t,won,delta){
  const sheet=src('fair'),clock=src('dial');
  if(!sheet.naturalWidth||!clock.naturalWidth)return;
  g.save();g.scale(W/540,H/540);g.imageSmoothingEnabled=true;
- const cx=270,cy=224,angle=t*.087,co=Math.cos(angle),si=Math.sin(angle),scale=.478;
+ drawWheel(g,sheet,t);
  // The pivots of all articulated pieces share the coordinate system of the print.
  function layer(page,x,y,w,h,ax,ay,X,Y,sx,sy,rotation=0){
    g.save();g.translate(X,Y);g.rotate(rotation);g.scale(sx,sy);
    g.drawImage(page,x,y,w,h,x-ax,y-ay,w,h);g.restore()
  }
- // The first cabin occupies the lower right corner of the rim's bounding box.
- g.save();g.beginPath();g.arc(cx,cy,439*scale,0,TAU);g.clip();
- layer(sheet,4,35,897,908,452,492,cx,cy,scale,scale,angle);
- g.restore();
- for(let i=0;i<pins.length;i++){
-   const dx=(pins[i][0]-452)*scale,dy=(pins[i][1]-492)*scale;
-   const x=cx+co*dx-si*dy,y=cy+si*dx+co*dy;
-   const hook=[954,1185,1415][i%3];
-   // Gravity keeps each car upright, with a slight pendulum motion about its hook.
-   layer(sheet,hook-102,757,204,253,hook,777,x,y,.225,.225,.017*Math.sin(t*1.84+i*1.3));
- }
- layer(sheet,940,3,536,445,1206,46,cx,cy,.735,.781);
- layer(sheet,903,453,614,283,1211,730,cx,539,.793,.36);
- g.translate(cx,314);
+ g.translate(270,314);
  layer(clock,24,2,980,1009,523,492,0,0,.199,.199);
  layer(clock,1052,630,82,334,1093,921,0,0,.139,.119,-1.05+t*.008);
  layer(clock,1201,540,78,426,1240,925,0,0,.127,.127,.76+t*.096);
@@ -75,9 +61,15 @@ function fair(g,W,H,t,won,delta){
 const pics=new Map(),rigs=new Map(),painted={};
 const src=(key,friend=false)=>{if(!pics.has(key))pics.set(key,image((friend?'cast/':'town/')+key+'.webp'+(friend?'?art=17e':'')));return pics.get(key)};
 function prime(i){const o=route[i];if(!o)return;src(o.guest,true);if(o.id==='bridge'||o.id==='river'){src('span');src('river')}else if(o.id==='wheel')loadFair();else src(o.id)}
-prime(0);src('trees');src('row');
-const safe=im=>im.decode().catch(()=>null);
-const ready=Promise.all([Puppet.ready,safe(src('bath')),safe(src(0,true)),safe(src('trees')),safe(src('row'))]);
+// Keep the same image objects for decoding and drawing. No background or
+// actor of the opening scene may be silently skipped during the first paint.
+function illustrations(){
+ const entrance=route[0];
+ return [
+   ...Puppet.parts,src(entrance.id),src(entrance.guest,true),
+   src('row'),src('trees'),src('paper'),src('kika')
+ ]
+}
 function getActor(id,t,active,calm,lip){
  let img=src(id,true);if(!img.naturalWidth||!img.complete)return null;
  let actor=rigs.get(id);
@@ -217,7 +209,6 @@ function props(g,x,y,w,h,r,t,won,age,s){
 // Ground, houses and foot shadows are computed in the same street coordinates.
 const measures={bath:.638,theatre:.635,cats:.651,garden:.642,bridge:.566,river:.640,trinity:.634,street:.47,tower:.764,museum:.616,circus:.524,fountain:.698,sign:.713,house:.493,wheel:1};
 const offset={0:.018,2:0,3:.004,4:0,5:0,6:0,8:.002,11:.032,12:.02,14:.006,15:.016,17:.034,19:.052,20:.022};
-let readyK=false;Puppet.ready.then(()=>{readyK=true});
 const geometry=(view)=>{
  let intro=view==='intro',trav=view==='travel';
  let y=H*(M?(intro?.655:trav?.607:(compact?.427:.436)):(intro?.743:.75)),x=W*(M?.5:intro?.723:trav?.50:W/H<1.41?.272:.288);
@@ -437,7 +428,7 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed,voice})
      for(let j=0;j<3;j++){let u=frac((alt+j*.48)*.77);c.save();c.globalAlpha=Math.sin(pi*u)*.92;c.translate(gx-hh*(.36+.16*u),gy-hh*(.83+.15*u)+j*4*S);c.rotate(-.83+j*.42);line(c,0,0,0,-7*S,red,2.3*S);c.restore()}
     }
  }
- if(readyK){
+ {
     c.save();c.translate(k,base+S*.6);c.scale(h/535,h/535);c.translate(-282,-588);
     oval(c,282,588,move>0?127:95,10,'#8c4c323d');
     let mode=intro?'':view==='talk'||view==='quiz'?'ask':view==='reward'||view==='end'?'yes':'';
@@ -457,5 +448,5 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed,voice})
    }
  }
 }
-return {draw,fit,ready,prime,previewBridge,geometry,get width(){return W},get height(){return H},get portrait(){return M}};
+return {draw,fit,illustrations,prime,previewBridge,geometry,get width(){return W},get height(){return H},get portrait(){return M}};
 })();

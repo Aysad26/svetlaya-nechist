@@ -104,7 +104,7 @@ function mode(v){
  change++;clearTimers();view=v;app.dataset.view=v;start=t;age=0;drag=null;wait=false;sampling=false;alert.hidden=true;dirty=true;
  if(v!=='travel'){move=0;auto=false;target=pos=i;dist=0}
  meter.hidden=v==='intro';credits.hidden=v!=='intro';travel.hidden=v!=='travel';panel.hidden=v==='travel';label.hidden=v==='intro'||v==='travel';label.textContent=route[i].place;
- app.toggleAttribute("data-water",i===6||i===7);Song.place(i);updateMeter();Town.prime(i);Town.prime(i+1);Town.prime(i-1);
+ app.toggleAttribute("data-water",i===6||i===7);Song.place(i);updateMeter();Town.prime(i);if(v!=='intro'){Town.prime(i+1);Town.prime(i-1)}
 }
 function render(html){
  panel.innerHTML=html;
@@ -118,7 +118,7 @@ function updateMeter(){
 function cover(){
  i=0;mode('intro');
  render('<div class="cover"><div class="eyebrow">'+icon('note')+'Игра-прогулка &nbsp; · &nbsp; 15 мест</div>'+
- '<h1>По Тюмени<span>с Кикиморой</span></h1><p>Собери звуки города от Круглой бани до музыкальных часов. Узнаешь, как поёт Тюмень!</p>'+
+ '<h1>По Тюмени<span>с Кикиморой</span></h1><p>Пройди от Круглой бани до музыкальных часов и собери мелодию Тюмени.</p>'+
  '<div class="startblock">'+(solved&&solved<n?nav('Продолжить','resume')+small('С начала','again'):solved===n?nav('Моя мелодия','result')+small('Играть ещё','again'):nav('Пошли гулять','begin'))+'</div></div>')
 }
 function head(title,add=''){return '<div class="headrow"><span class="tag">'+title+'</span>'+add+'</div>'}
@@ -277,7 +277,7 @@ function drawGuide(){
  btn.innerHTML=pickDialogue?icon('map')+'К маршруту':icon('voiceIcon')+'Все диалоги';
  guide.querySelector('h2').textContent=pickDialogue?'Диалоги героев':'Маршрут';
  if(pickDialogue){
-  $('#notes').textContent=Speech.on?'Выбери встречу, чтобы услышать её в игре. Твой прогресс сохранится.':'Голоса выключены. Включи их кнопкой с облачком вверху встречи. Твой прогресс сохранится.';
+  $('#notes').textContent=Speech.on?'Прогресс в игре сохранится.':'Звук реплик выключен. Прогресс в игре сохранится.';
   $('#places').innerHTML=route.map((r,j)=>'<button type="button" class="'+(j===i?'current':'')+'" data-dialogue="'+j+'"><span>'+fmt(j+1)+'</span><b>'+r.who+'<small class="who">'+r.place+'</small></b></button>').join('')+'<button type="button" data-dialogue="15"><span>♫</span><b>Мотя<small class="who">Финал прогулки</small></b></button>';
   $('#calm').textContent=calm?'Включить движение':'Уменьшить движение';$('#restart').hidden=true;return
  }
@@ -324,6 +324,7 @@ panel.onclick=e=>{let b=e.target.closest('button');if(!b||b.disabled||guide.open
  let action=b.dataset.act;if(action&&actions[action])actions[action]();else answer(b)
 };
 document.addEventListener('keydown',e=>{
+ if(!ready)return;
  if(e.key==='Tab')focused=true;
  if(guide.open)return;
  if(e.key==='Escape'){menu();return}
@@ -381,10 +382,48 @@ function resize(){Town.fit();dirty=true;if(ready){draw();canvas.classList.add('p
 window.addEventListener('walkimage',()=>{dirty=true});
 window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{last=0;Song.pause(document.hidden);dirty=true});
-app.toggleAttribute('data-calm',calm);cover();
+app.toggleAttribute('data-calm',calm);
+// A direct review link still opens the list, never over the loading screen.
 function showVoices(){
- if(location.hash==='#voices'){menu();pickDialogue=true;drawGuide()}
+ if(ready&&!guide.open&&location.hash==='#voices'){menu();pickDialogue=true;drawGuide()}
 }
-window.addEventListener('hashchange',showVoices);showVoices();requestAnimationFrame(update);
-Town.ready.then(()=>{ready=true;resize();Town.prime(1);document.fonts.ready.then(resize)}).catch(()=>toast('Не все рисунки загрузились. Обнови страницу.'));
+window.addEventListener('hashchange',showVoices);
+
+// Fetch the images used on the cover and the initial dialogue. Later stops and
+// audio are primed by the normal route logic, outside this critical path.
+async function decodePicture(img){
+ if(typeof img.decode==='function')await img.decode();
+ else if(!img.complete)await new Promise((resolve,reject)=>{
+   img.addEventListener('load',resolve,{once:true});
+   img.addEventListener('error',reject,{once:true})
+ });
+ if(!img.naturalWidth)throw Error('Image failed: '+img.src)
+}
+async function boot(){
+ const jobs=Town.illustrations().map(decodePicture);
+ if(document.fonts){
+   for(const desc of ['400 24px Rubik','600 18px Golos']){
+     jobs.push(document.fonts.load(desc,'Тюмень').then(faces=>{
+       if(!faces.length)throw Error('Missing typeface: '+desc)
+     }))
+   }
+ }
+ let complete=0;
+ const total=jobs.length+1;
+ await Promise.all(jobs.map(work=>work.then(()=>WalkLoader.progress(++complete,total))));
+ if(document.fonts)await document.fonts.ready;
+ // The first frame must already be opaque and painted underneath the wheel.
+ cover();Town.fit();draw();canvas.classList.add('painted');
+ await new Promise(resolve=>requestAnimationFrame(resolve));
+ WalkLoader.progress(total,total);
+ requestAnimationFrame(now=>{
+   ready=true;last=now;
+   app.removeAttribute('aria-busy');app.removeAttribute('inert');
+   WalkLoader.finish(showVoices);requestAnimationFrame(update)
+ })
+}
+boot().catch(error=>{
+ console.error('Не удалось подготовить прогулку',error);
+ WalkLoader.fail()
+});
 })();

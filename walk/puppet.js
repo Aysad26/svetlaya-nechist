@@ -3,7 +3,7 @@ const Puppet=(()=>{
 const tau=Math.PI*2;
 const image=name=>{let pic=new Image();pic.src='art/'+name+'.webp';return pic};
 const body=image('body'),joints=image('joints'),backHand=image('left'),locks=image('locks');
-const ready=Promise.all([body,joints,backHand,locks].map(pic=>pic.decode()));
+const parts=[body,joints,backHand,locks];
 const pieces={
  thigh:[115,8,217,541,223,88,.267,.296],
  shin:[477,25,174,519,563,87,.275,.317],
@@ -154,5 +154,5 @@ function draw(c,dist,move,time,age=-10,reduce=false,mode='',station=0,mouth=null
  face(c,f);c.restore();
  arm(c,-22,-120,f.near,true,0);c.restore();c.restore();
 }
-return {ready,draw,stride,performancePose,curls};
+return {parts,draw,stride,performancePose,curls};
 })();
