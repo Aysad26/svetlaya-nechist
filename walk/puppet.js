@@ -137,9 +137,10 @@ function face(c,f){
    c.restore()
  }
 }
-function draw(c,dist,move,time,age=-10,reduce=false,mode='',station=0){
+function draw(c,dist,move,time,age=-10,reduce=false,mode='',station=0,mouth=null){
  const p=((dist/stride+.01)%1+1)%1,t=p*tau;
  const f=performancePose(t,move,age,mode,station,time,reduce);
+ if(mouth!==null&&!reduce)f.talk=mouth;
  const {near,far,hip}=gait(p,move);
  c.save();c.translate(282,588);
  c.save();c.filter='brightness(.78)';leg(c,-5,hip,far);c.restore();

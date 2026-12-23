@@ -85,7 +85,7 @@ function prime(i){const o=route[i];if(!o)return;src(o.guest,true);if(o.id==='bri
 prime(0);src('trees');src('row');
 const safe=im=>im.decode().catch(()=>null);
 const ready=Promise.all([Puppet.ready,safe(src('bath')),safe(src(0,true)),safe(src('trees')),safe(src('row'))]);
-function getActor(id,t,active,calm){
+function getActor(id,t,active,calm,lip){
  let img=src(id,true);if(!img.naturalWidth||!img.complete)return null;
  let actor=rigs.get(id);
  if(!actor){
@@ -94,7 +94,7 @@ function getActor(id,t,active,calm){
    let rig=Guests.makeRig(img,id,516);
    actor={...rig,stamp:-9};rigs.set(id,actor);
  }
- if(Math.abs(actor.stamp-t)>.037){let f=calm?0:((t*(.72+id%4*.047)+id*.11)%3);actor.frame(f);actor.stamp=t}
+ if(Math.abs(actor.stamp-t)>.037){let f=calm?0:((t*(.72+id%4*.047)+id*.11)%3);actor.frame(f,calm?null:lip);actor.stamp=t}
  return actor
 }
 const canvas=document.querySelector('#city'),c=canvas.getContext('2d',{alpha:false});
@@ -369,7 +369,7 @@ function riverside(pos,t,y,focus,stride,solved){
  if(x-u*.84>W||x+stride+u*.81<0)return;
  shore(c,x,y,u,stride,t,M,false,solved>7?4:window.quayLights||0)
 }
-function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
+function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed,voice}){
  let intro=view==='intro',trav=view==='travel',r=route[i],z=geometry(trav?'talk':view),{x,y,h,bh,base,dx,stride,maxW}=z;
  const pan=trav&&!calm?Math.sin(pi*frac(pos))**2:0;
  const lateral=W*(M?0:.157)*pan;
@@ -403,13 +403,13 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
     if(gx+hh*.66<0||gx-hh*.66>W)continue;
     let active=Math.abs(n-pos)<.68;
     if(trav){const pass=Math.sin(pi*frac(pos))**2;hh*=1-.14*pass;gy-=.14*h*pass}
-    let rig=getActor(obj.guest,alt,active,calm);if(!rig)continue;
+    let rig=getActor(obj.guest,alt,active,calm,(n===i&&voice)?voice.lip:null);if(!rig)continue;
     let f=rig.canvas;
     const sw=hh*f.width/f.height,footY=gy-(obj.id==='river'?.16:0)*hh;
     oval(c,gx+(obj.guest===23?sw*.136:obj.guest===3?-sw*.145:0),footY+S*1.2,Math.min(sw*(obj.guest===23?.32:.4),h*.329),Math.max(2.5,h*.019),'#73442446');
     c.save();c.translate(gx,gy);c.scale(obj.flip?-1:1,1);
     c.drawImage(f,-sw/2,-hh,sw,hh);c.restore();
-    if(!calm&&!trav&&!intro&&n===i&&view==='talk'&&age>=talk){
+    if(!calm&&!trav&&!intro&&n===i&&view==='talk'&&(voice?voice.guest:age>=talk)){
      for(let j=0;j<3;j++){let u=frac((alt+j*.48)*.77);c.save();c.globalAlpha=Math.sin(pi*u)*.92;c.translate(gx-hh*(.36+.16*u),gy-hh*(.83+.15*u)+j*4*S);c.rotate(-.83+j*.42);line(c,0,0,0,-7*S,red,2.3*S);c.restore()}
     }
  }
@@ -417,8 +417,8 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
     c.save();c.translate(k,base+S*.6);c.scale(h/535,h/535);c.translate(-282,-588);
     oval(c,282,588,move>0?127:95,10,'#8c4c323d');
     let mode=intro?'':view==='talk'||view==='quiz'?'ask':view==='reward'||view==='end'?'yes':'';
-    let q=intro||trav||calm?-10:view==='talk'?age*2.3/talk:view==='quiz'?age+2.5:age;
-    Puppet.draw(c,dist,calm?0:move,alt,q,calm,mode,1+i%3);c.restore();
+    let q=intro||trav||calm?-10:view==='talk'?(voice?voice.q:age*2.3/Math.max(.01,talk)):view==='quiz'?age+2.5:age;
+    Puppet.draw(c,dist,calm?0:move,alt,q,calm,mode,1+i%3,voice?voice.mouth:null);c.restore();
  }
  if(!M){
     for(let j=0;j<3;j++){let xx=(j*W*.55-p*1.162)%(W*1.68);if(xx<0)xx+=W*1.68;if(!j&&intro)continue;

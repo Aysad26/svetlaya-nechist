@@ -9,12 +9,12 @@ const Song=(()=>{
  [[0,64,1.85],[2,67,.76],[3,71,1.8],[5,72,.9]],[[0,74,2.64],[3,66,2.03]],[[0,67,1.7],[2,72,.82],[3,76,2.42]],[[0,74,.95],[1,72,1.53],[3,69,1.57],[5,66,.73]],
  [[0,67,1.7],[2,71,1],[3,74,1.52],[5,76,.95]],[[0,79,2.72],[3,76,1.83],[5,74,.77]],[[0,78,1.74],[2,76,.85],[3,74,1.64],[5,69,.81]],[[0,67,4.46]]
  ];
- let ctx,bus,enabled=false,timer,step=0,clock=0,progress=0,restUntil=0,master,frozen=false,echo=[];
+ let ducked=false,ctx,bus,enabled=false,timer,step=0,clock=0,progress=0,restUntil=0,master,frozen=false,echo=[];
  const hz=p=>440*2**((p-69)/12);
  function start(){
    if(!ctx){
     let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
-    ctx=new AC();master=ctx.createGain();master.gain.value=.67;
+    ctx=new AC();master=ctx.createGain();master.gain.value=.0001;
     let limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-15;limiter.ratio.value=5;
     master.connect(limiter);limiter.connect(ctx.destination);
     bus=ctx.createGain();bus.gain.value=.43;bus.connect(master);
@@ -81,7 +81,7 @@ const Song=(()=>{
  }
  function toggle(want){
    if(!want){stopCoda();enabled=false;clearInterval(timer);if(master){master.gain.setTargetAtTime(.0001,ctx.currentTime,.022)}return false}
-   try{if(!start())return false;enabled=true;master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(.69,ctx.currentTime,.038);clock=ctx.currentTime+.064;clearInterval(timer);timer=setInterval(tick,83);tick();return true}catch{return false}
+   try{if(!start())return false;enabled=true;master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(ducked?.19:.69,ctx.currentTime,.038);clock=ctx.currentTime+.064;clearInterval(timer);timer=setInterval(tick,83);tick();return true}catch{return false}
  }
  // Original, short city sounds. Every source is synthesised locally.
  let noise,ensemble;
@@ -163,6 +163,11 @@ const Song=(()=>{
    }else tone([72,76,79][j],at,.23,.21,2,master)
  }
  function hush(){if(ctx)restUntil=ctx.currentTime+2.4}
- function pause(p){frozen=p;if(!ctx)return;if(p)ctx.suspend().catch(()=>{});else if(enabled)ctx.resume().catch(()=>{})}
- return {place,fx,toggle,cue,final,tap,hush,pause,stopCoda,get on(){return enabled}}
+ function pause(p){frozen=p;if(!ctx)return;if(p)ctx.suspend().catch(()=>{});else ctx.resume().catch(()=>{})}
+ function duck(want){
+   ducked=want;if(!ctx||!master||!enabled)return;
+   master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setTargetAtTime(want?.19:.69,ctx.currentTime,want?.033:.145)
+ }
+ function context(){return start()?ctx:null}
+ return {context,duck,place,fx,toggle,cue,final,tap,hush,pause,stopCoda,get on(){return enabled}}
 })();

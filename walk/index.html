@@ -10,7 +10,8 @@
 <link rel="preload" href="art/GolosText.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="town/bath.webp" as="image">
 <link rel="icon" href="town/bath.webp">
-<link rel="stylesheet" href="style.css?city=17e">
+<link rel="prefetch" href="voices/01.mp3" as="audio" type="audio/mpeg">
+<link rel="stylesheet" href="style.css?city=18g">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true"><defs>
@@ -26,7 +27,7 @@
 <symbol id="flower" viewBox="0 0 40 40"><path d="M20 10C-1 -9 -10 25 12 20C-7 41 27 48 20 28C42 46 47 12 28 19C47 0 12 -8 20 10" fill="#f99d21"/><circle cx="20" cy="20" r="6" fill="#1b352e"/></symbol>
 <symbol id="lock" viewBox="0 0 40 40"><path d="M12 23V13C12 0 28 0 28 13V23" stroke="#087363" stroke-width="5" fill="none"/><rect x="5" y="15" width="30" height="22" rx="5" fill="#087363"/><path d="M20 24V30" stroke="#fff6dc" stroke-width="5" stroke-linecap="round"/></symbol>
 <symbol id="key" viewBox="0 0 40 40"><g fill="none" stroke="#c17818" stroke-width="5"><circle cx="28" cy="12" r="8"/><path d="M23 17L4 36M9 31L14 36M14 26L19 31"/></g></symbol>
-</defs></svg>
+<symbol id="voiceIcon" viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-7l-5.5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M6.6 9V12 M10.2 6.8V14 M13.8 8V13 M17.4 9.8V11.2" stroke="currentColor" stroke-width="1.95" stroke-linecap="round"/></symbol></defs></svg>
 <main id="app" data-view="intro">
 <canvas id="city" aria-hidden="true"></canvas>
 <div class="paper"></div>
@@ -35,6 +36,7 @@
 <div id="progress" hidden><span id="meter"></span><span id="number"></span></div>
 <div class="tools">
 <button id="atlas" aria-label="Маршрут" class="iconbtn" aria-haspopup="dialog"><svg><use href="#map"/></svg><span>Маршрут</span></button>
+<button id="voice" class="iconbtn" aria-label="Выключить голоса" aria-pressed="true"><svg><use href="#voiceIcon"/></svg></button>
 <button id="music" class="iconbtn" aria-label="Включить музыку" aria-pressed="false"><svg><use href="#note"/></svg></button>
 </div>
 </header>
@@ -43,14 +45,14 @@
 <div id="travel" hidden></div>
 <div id="toast" role="status" hidden></div>
 <footer id="credits"><span>По книгам Светланы Садыриной</span><a target="_blank" rel="noopener" href="https://aysad26.github.io/svetlaya-nechist/">О серии ↗</a></footer>
-<dialog id="guide"><div class="dialogBody"><div class="dialogTitle"><h2>Маршрут</h2><button class="iconbtn" id="closeGuide" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div><p id="notes"></p><div id="places"></div><div id="options"><button id="calm"></button><button id="restart">С начала</button></div></div></dialog>
+<dialog id="guide"><div class="dialogBody"><div class="dialogTitle"><h2>Маршрут</h2><button class="iconbtn" id="closeGuide" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div><button type="button" id="listenAll"><svg><use href="#voiceIcon"/></svg>Все диалоги</button><p id="notes"></p><div id="places"></div><div id="options"><button id="calm"></button><button id="restart">С начала</button></div></div></dialog>
 <noscript>Для интерактивной прогулки включите JavaScript в браузере.</noscript>
 </main>
-<script src="route.js?city=17e"></script>
-<script src="puppet.js?city=17e"></script>
-<script src="friends.js?city=17e"></script>
-<script src="music.js?city=17e"></script>
-<script src="scene.js?city=17e"></script>
-<script src="puzzles.js?city=17e"></script>
-<script src="walk.js?city=17e"></script>
+<script src="route.js?city=18g"></script>
+<script src="puppet.js?city=18g"></script>
+<script src="friends.js?city=18g"></script>
+<script src="music.js?city=18g"></script>
+<script src="scene.js?city=18g"></script>
+<script src="puzzles.js?city=18g"></script>
+<script src="walk.js?city=18g"></script>
 </body></html>

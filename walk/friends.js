@@ -33,6 +33,42 @@ const Guests=(()=>{
   3:['#efaa72',[90,106,5,3,0],[115,113,8,4,.35]],
   5:['#f0c594',[78,87,18,14,-.64],[130,113,19,21,.51]]
  };
+ // Lip landmarks in the same 256-unit coordinate space as the eye plates.
+ // cx, cy, half width, half height, angle, expression at rest
+ const lips={
+  0:[174,50,10.4,5.7,-.24],2:[150,91,13,3,-.51,'olive'],3:[105,149,9,4,-.5,'flute'],
+  4:[58,165,11,8,.41],5:[92,151,28,20,-.23],6:[150,75,8,6.4,.16],8:[145,67,9,5,-.41],
+  9:[166,59,8.1,4.6,-.37],12:[143,149,11.8,8.6,-.31],14:[178,71,7.2,2.8,-.065,'red'],
+  15:[155,82,9,7,-.18],17:[144,76,14,5,-.4,'stone'],19:[152,100,5.5,11.6,.23],
+  20:[193,185,12,13,.22],23:[147,90,10,3,-.06,'smile']
+ };
+ function syllable(ctx,id,amt){
+   if(!lips[id]||amt==null)return;
+   const [x,y,w,h,a,kind]=lips[id];
+   ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(w,h);
+   function path(d,col){ctx.fillStyle=col;ctx.fill(new Path2D(d))}
+   const top='M-1 -.61 Q0 -.12 1 -.61 ';
+   if(kind==='flute'){
+     // Leave the flute and lip contact intact. Articulate on the visible cheek.
+     ctx.translate(-.25,.17);ctx.scale(.66,.74);
+     path('M0 0 Q.62 .17 1 -.12 Q.66 '+(.18+amt*1.24)+' 0 0','#652e1f')
+   }else if(kind){
+     const d=.11+amt*(kind==='red'?1:1.27);
+     ctx.scale(.9+.09*amt,1);
+     path('M-1 -.28 Q-.19 .13 1 -.34 Q.1 '+d+' -1 -.28',kind==='stone'?'#2e231f':'#502118');
+     if(amt>.38)path('M-.48 .10Q0 .03 .49 .06 Q0 '+(d*.62)+' -.48 .10',kind==='stone'?'#685755':kind==='olive'?'#aa6845':'#c36452')
+   }else{
+     // Close from the lower lip. Keep muzzle, whiskers, incisors and teeth in place.
+     const skin=({0:'#ef9b6b',4:'#f9dcb0',5:'#e4b27a',6:'#f6d3aa',8:'#f5a66d',9:'#efa06a',12:'#9891a2',15:'#b45a2b',19:'#e89b46',20:'#f5bd70'})[id];
+     const k=Math.max(0,1-amt*1.15);
+     if(k>.03){
+      ctx.globalAlpha=Math.min(1,k*1.64);
+      const start=.87-1.22*k,arch=1.35-1.53*k;
+      path('M-.98 '+start+' Q-.24 '+arch+' .93 '+start+' Q.64 1.34 0 1.14 Q-.72 1.12 -.98 '+start,skin);
+      ctx.strokeStyle='#542a22';ctx.lineWidth=.093;ctx.stroke(new Path2D('M-.93 '+start+' Q-.24 '+arch+' .88 '+start))
+     }
+   }ctx.restore()
+ }
  function makeRig(img,id,max){
    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),w=canvas.width=Math.min(max,img.naturalWidth),h=canvas.height=Math.round(w*img.naturalHeight/img.naturalWidth),s=w/256;
    ctx.scale(s,s);ctx.lineCap='round';ctx.lineJoin='round';
@@ -41,7 +77,7 @@ const Guests=(()=>{
    function loop(path,ink,width){ctx.strokeStyle=ink;ctx.lineWidth=width;ctx.stroke(new Path2D(path))}
    function fill(path,ink){ctx.fillStyle=ink;ctx.fill(new Path2D(path))}
    function oval(x,y,a,b,col){ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()}
-   function frame(t){
+   function frame(t,lip){
     const angle=t*Math.PI*2/3,wave=Math.sin(angle)*.62+Math.sin(2*angle)*.38;
     ctx.clearRect(0,0,256,h/s);paper();
     if(!t)return;
@@ -73,6 +109,7 @@ const Guests=(()=>{
       ctx.save();ctx.translate(39.6,67.1);ctx.rotate(.21+.18*Math.sin(angle*2-.23)+.11*Math.sin(angle*4));
       loop('M0 0L-39.5 -46.1','#5e361d',2.9);loop('M0 0L-39.5 -46.1','#ffda99',1.5);ctx.restore()
     }
+    syllable(ctx,id,lip);
     if(id===2){sparkle(202,59,.52*(1-Math.cos(angle)));if(t>1.3&&t<2.7){
       let v=(t-1.3)/1.4;ctx.save();ctx.globalAlpha=Math.sin(v*Math.PI);ctx.translate(168+21*v,77+10*v);
       loop('M0 0Q12 6 27 0 M5 9Q14 13 22 10','#fff6d9',2.8);ctx.restore()

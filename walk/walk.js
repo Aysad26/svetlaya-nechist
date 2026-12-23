@@ -7,10 +7,99 @@ const db='tyumen.walk.sounds.1';
 function memo(key,val){try{if(val===undefined)return localStorage.getItem(db+key);localStorage.setItem(db+key,String(val))}catch{}}
 let solved=clamp(parseInt(memo('earned')||0,10)||0,0,n),pref=memo('music'),calm=memo('calm')===null?matchMedia('(prefers-reduced-motion: reduce)').matches:memo('calm')==='1';
 let i=0,pos=0,view='intro',start=0,t=0,age=0,dist=0,talk=1.6,move=0,last=0,from=0,target=0,auto=false,drag=null,toastId,change=0,run=[],done=new Set(),wait=false,count=1,sampling=false,queue=[],ready=false,dirty=true,rest=0,answered=0,initAudio=false,focused=false,goAt=0;
+let review=false,pickDialogue=false;
+// One voice at a time, independent from the music switch. Only fetch audio on demand.
+const Speech=(()=>{
+ let cache=new Map(),serial=0,active=null,waiting=false;
+ let enabled=memo('voice')!=='0';
+ const button=$('#voice');
+ function ui(){
+  button.setAttribute('aria-pressed',enabled);
+  const label=enabled?'Выключить голоса':'Включить голоса';
+  button.title=label;button.setAttribute('aria-label',label)
+ }
+ function stop(){
+   serial++;waiting=false;
+   if(active){let a=active;active=null;a.source.onended=null;
+    try{a.gain.gain.setTargetAtTime(.0001,a.ctx.currentTime,.006);a.source.stop(a.ctx.currentTime+.026)}catch{}}
+   Song.duck(false);
+   document.querySelectorAll('.voicing').forEach(el=>el.classList.remove('voicing'));
+   const slow=panel.querySelector('.held');if(slow)slow.classList.remove('held');
+
+   dirty=true
+ }
+ function get(k,ctx){
+   if(!cache.has(k)){
+     const base='voices/'+fmt(k)+'.mp3';
+     const work=fetch(base).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()}).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
+       const a=buffer.getChannelData(0),step=Math.round(.024*buffer.sampleRate),shape=[];
+       for(let x=0;x<a.length;x+=step){
+         let energy=0;for(let l=x;l<Math.min(a.length,x+step);l++)energy+=a[l]*a[l];
+         shape.push(clamp((Math.log10(.00005+Math.sqrt(energy/step))+2.1)*.72,0,1))
+       }return {buffer,shape}
+     }).catch(e=>{cache.delete(k);throw e});
+     cache.set(k,work);if(cache.size>7)cache.delete(cache.keys().next().value);
+   }
+   return cache.get(k)
+ }
+ function playlist(ids,after=null){
+   stop();if(!enabled){if(after)after();return}
+   let ctx;try{ctx=Song.context()}catch{}
+   let token=serial;const quiz=panel.querySelector('.conversation');
+   const fail=()=>{if(token!==serial)return;stop();
+     {toast('Звук не загрузился. Можно прочитать диалог.');if(after)after()}
+   };
+   if(!ctx)return fail();
+   if(quiz&&ids.length>1){quiz.classList.add('held');quiz.style.setProperty('--say','0s')}
+   const next=(j)=>{
+     if(token!==serial)return;
+     if(j===ids.length){stop();if(after)after();return}
+     waiting=true;
+     let timeout=setTimeout(fail,9500);
+     get(ids[j],ctx).then(({buffer,shape})=>{
+       clearTimeout(timeout);if(token!==serial)return;
+       waiting=false;
+       let source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;gain.gain.value=.96;
+       source.connect(gain);gain.connect(ctx.destination);
+       document.querySelectorAll('.voicing').forEach(el=>el.classList.remove('voicing'));
+       if(j&&quiz)quiz.classList.remove('held');
+       let el=panel.querySelectorAll('.speech')[j];
+       if(el)el.classList.add('voicing');
+       if(quiz){if(!j)talk=buffer.duration;else talk=Math.max(.01,age-.02)}
+       const at=ctx.currentTime+(j?.14:.014);
+       active={ctx,gain,source,shape,start:at,id:ids[j],j};
+       source.onended=()=>{if(token!==serial)return;active=null;source.disconnect();gain.disconnect();next(j+1)};
+       Song.duck(true);source.start(at);dirty=true;
+       if(ids[j+1])get(ids[j+1],ctx).catch(()=>{});
+       if(document.hidden)Song.pause(true);
+     }).catch(()=>{clearTimeout(timeout);fail()})
+   };next(0)
+ }
+ function pose(){
+   if(!enabled||view!=='talk'&&view!=='end')return null;
+   if(!active)return {mouth:0,q:waiting?-.02:3.2,guest:false,lip:null};
+   let a=active,dt=Math.max(0,a.ctx.currentTime-a.start),k=dt/.024,idx=Math.floor(k),u=k-idx;
+   let mouth=(a.shape[idx]||0)*(1-u)+(a.shape[idx+1]||0)*u;
+   const answering=a.j>0||a.id===31;return {mouth:answering?0:mouth,q:answering?2.75+dt:2.33*dt/a.source.buffer.duration,guest:answering&&mouth>.12,lip:answering?mouth:null}
+ }
+ function scene(n){playlist([n*2+1,n*2+2])}
+ function final(play){playlist([31],()=>{if(play&&Song.on&&view==='end')Song.final()})}
+ button.onclick=()=>{
+   enabled=!enabled;memo('voice',enabled?'1':'0');ui();
+   if(!enabled){stop();if(view==='talk')talk=calm?0:Math.min(talk,age)}
+   else if(view==='talk')enter(i,review);
+   else if(view==='end'){Song.stopCoda();final(false)}
+   else try{Song.context()}catch{}
+   toast(enabled?'Голоса включены':'Голоса выключены')
+ };
+ ui();return {stop,pose,scene,final,get busy(){return !!active||waiting},get on(){return enabled}}
+})();
+
 function clearTimers(){for(const id of queue)clearTimeout(id);queue=[]}
 function later(fn,ms){let old=change;queue.push(setTimeout(()=>{if(old===change)fn()},calm?Math.min(ms,180):ms))}
 function toast(msg){alert.hidden=false;alert.textContent=msg;clearTimeout(toastId);toastId=setTimeout(()=>alert.hidden=true,2300)}
 function mode(v){
+ Speech.stop();if(v!=='talk'&&v!=='end')review=false;
  if(view==='end'&&v!=='end')Song.stopCoda();
  change++;clearTimers();view=v;app.dataset.view=v;start=t;age=0;drag=null;wait=false;sampling=false;alert.hidden=true;dirty=true;
  if(v!=='travel'){move=0;auto=false;target=pos=i;dist=0}
@@ -39,10 +128,12 @@ function speaker(name,line,pic,reply=false){
  let [scale,x,y]=reply?heads[route[i].guest]:[1,50,50];
  return '<div class="speech '+(reply?'reply':'')+'"><div class="portrait"><img alt="" src="'+pic+'" style="--scale:'+scale+';--faceX:-'+x+'%;--faceY:-'+y+'%'+'"></div><div><b class="byline">'+name+'</b><p>'+line+'</p></div></div>'
 }
-function enter(num){
- if(num<0||num>=n||num>solved)return;
+function enter(num,listen=false){
+ if(num<0||num>=n||num>solved&&!listen)return;
+ review=listen;
  i=num;mode('talk');let r=route[i];talk=Math.min(1.76,.67+r.lines[0].length*.015);if(calm)talk=0;
- render('<article class="card conversation" style="--say:'+talk+'s">'+speaker('Кикимора',r.lines[0],'town/kika.webp')+speaker(r.who,r.lines[1],'cast/'+r.guest+'.webp?art=17e',true)+footer(i<solved?small('К заданию','quiz'):small('Ещё раз','speak'),i<solved?'К факту':'К заданию',i<solved?'reward':'quiz')+'</article>')
+ render('<article class="card conversation" style="--say:'+talk+'s">'+speaker('Кикимора',r.lines[0],'town/kika.webp')+speaker(r.who,r.lines[1],'cast/'+r.guest+'.webp?art=17e',true)+footer('<div class="replayBox">'+small('Ещё раз','speak')+(review?small('К списку','allLines'):i<solved?small('К заданию','quiz'):'')+'</div>',review?(i===n-1?'Финал':'Дальше'):i<solved?'К факту':'К заданию',review?'nextLine':i<solved?'reward':'quiz')+'</article>');
+ Speech.scene(i)
 }
 function field(){return panel.querySelector('.exercise')}
 function hint(str,err=true){let node=$('#feedback');if(node){node.textContent=str;node.classList.toggle('info',!err)}}
@@ -135,10 +226,10 @@ function reward(fresh=false){
  if(fresh)Song.cue(i);
  render('<article class="card reward"><div class="headrow"><button class="collected" data-act="playnote" aria-label="Послушать звук '+r.sound+'">'+icon('note')+' '+r.sound+'</button><span class="tag">'+fmt(i+1)+' / '+n+'</span></div><h2>'+r.title+'</h2><p>'+r.fact+'</p>'+footer('<a target="_blank" rel="noopener noreferrer" href="'+r.link+'">Источник ↗</a>',i===n-1?'Вся мелодия':'Дальше',i===n-1?'finish':'travel')+'</article>')
 }
-function ending(play=true){
- if(solved!==n)return;i=n-1;mode('end');
- render('<article class="card final">'+head('Все 15 звуков собраны')+'<h2>Вот как поёт Тюмень!</h2><p>«Капля, хлопки, перезвон… А последнее „гав“ — моё!» — радуется Мотя.</p><div class="footrow">'+small('Все места','atlas')+nav('Послушать','playall')+'</div><div class="footrow">'+small('Новая игра','again')+'<a href="https://aysad26.github.io/svetlaya-nechist/" target="_blank" rel="noopener">К героям книг ↗</a></div></article>');
- if(play&&Song.on)Song.final()
+function ending(play=true,preview=false){
+ if(solved!==n&&!preview)return;i=n-1;review=preview;mode('end');
+ render('<article class="card final">'+head(preview?'Мотя · Финал прогулки':'Все 15 звуков собраны')+'<h2>Вот как поёт Тюмень!</h2><p>«Капля, хлопки, перезвон… А последнее „гав“ — моё!» — радуется Мотя.</p><div class="footrow">'+small('К диалогам','allLines')+nav('Послушать','playall')+'</div><div class="footrow">'+(review?small('На обложку','toCover'):small('Новая игра','again'))+'<a href="https://aysad26.github.io/svetlaya-nechist/" target="_blank" rel="noopener">К героям книг ↗</a></div></article>');
+ if(play)Speech.final(true)
 }
 function walk(automatic=true){
  if(view!=='reward'||solved<=i||i===n-1)return;
@@ -165,12 +256,21 @@ function sound(want){
 }
 function wake(){if(!initAudio&&pref!=='0')sound(true)}
 function drawGuide(){
+ const btn=$('#listenAll');btn.hidden=false;
+ btn.innerHTML=pickDialogue?icon('map')+'К маршруту':icon('voiceIcon')+'Все диалоги';
+ guide.querySelector('h2').textContent=pickDialogue?'Диалоги героев':'Маршрут';
+ if(pickDialogue){
+  $('#notes').textContent=Speech.on?'Выбери встречу, чтобы услышать её в игре. Твой прогресс сохранится.':'Голоса выключены. Включи их кнопкой с облачком вверху встречи. Твой прогресс сохранится.';
+  $('#places').innerHTML=route.map((r,j)=>'<button type="button" class="'+(j===i?'current':'')+'" data-dialogue="'+j+'"><span>'+fmt(j+1)+'</span><b>'+r.who+'<small class="who">'+r.place+'</small></b></button>').join('')+'<button type="button" data-dialogue="15"><span>♫</span><b>Мотя<small class="who">Финал прогулки</small></b></button>';
+  $('#calm').textContent=calm?'Включить движение':'Уменьшить движение';$('#restart').hidden=true;return
+ }
  $('#notes').textContent='Собрано звуков '+solved+' из '+n+'. '+(solved<n?'Открывай новые места по порядку.':'Можно вернуться в любое место.');
  $('#places').innerHTML=route.map((item,j)=>'<button type="button" class="'+(j===i?'current':'')+'" data-stop="'+j+'" '+(j>solved?'disabled':'')+'><span>'+fmt(j+1)+'</span>'+item.place+(j<solved?icon('note'):'')+'</button>').join('');
  $('#calm').textContent=calm?'Включить движение':'Уменьшить движение';$('#restart').textContent='С начала';$('#restart').hidden=!solved;
 }
-function menu(){drawGuide();if(!guide.open)guide.showModal();guide.scrollTop=0}
+function menu(){Speech.stop();Song.stopCoda();pickDialogue=false;drawGuide();if(!guide.open)guide.showModal();guide.scrollTop=0}
 function again(){
+ Speech.stop();$('#listenAll').hidden=true;pickDialogue=false;guide.querySelector('h2').textContent='Новая игра';
  if(!solved){guide.close();wake();enter(0);return}
  if(!guide.open)guide.showModal();
  $('#notes').textContent='Сейчас собрано звуков '+solved+' из 15. Начать заново и сбросить прогресс?';
@@ -181,6 +281,9 @@ $('#closeGuide').onclick=()=>guide.close();
 guide.onclick=e=>{
  if(e.target===guide){let box=guide.getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)guide.close();return}
  let b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.dialogue!=null){
+   const z=+b.dataset.dialogue;guide.close();wake();if(z===n)ending(true,true);else enter(z,true);return
+ }
  if(b.dataset.stop!=null){
    let j=+b.dataset.stop;if(j>solved)return;
    guide.close();wake();enter(j)
@@ -188,16 +291,17 @@ guide.onclick=e=>{
  else if(b.dataset.reset==='no')guide.close()
 };
 function setCalm(){app.toggleAttribute('data-calm',calm);memo('calm',calm?'1':'0');dirty=true}
+$('#listenAll').onclick=()=>{pickDialogue=!pickDialogue;drawGuide();guide.scrollTop=0};
 $('#calm').onclick=()=>{calm=!calm;setCalm();drawGuide()};
 $('#restart').onclick=again;
 $('#atlas').onclick=menu;$('#home').onclick=cover;
-$('#music').onclick=()=>{sound(!Song.on);if(Song.on&&view==='end')Song.final()};
+$('#music').onclick=()=>{sound(!Song.on);if(Song.on&&view==='end'&&!Speech.busy)Song.final()};
 const actions={
  begin(){wake();enter(0)},resume(){wake();enter(solved)},result(){wake();ending()},again,
- speak(){enter(i)},quiz:task,reward(){reward()},travel(){walk(true)},finish:ending,
+ speak(){enter(i,review)},nextLine(){if(i===n-1)ending(true,true);else enter(i+1,true)},allLines(){menu();pickDialogue=true;drawGuide()},toCover:cover,quiz:task,reward(){reward()},travel(){walk(true)},finish:ending,
  hint(){hint(route[i].hint)},reset(){task()},rhythm:playPattern,
  count(){if(count===route[i].solution)win();else error($('.counter'))},
- playnote(){if(!Song.on)sound(true);Song.cue(i)},atlas:menu,playall(){if(!Song.on)sound(true);Song.final();toast('Пятнадцать огоньков · мелодия города')}
+ playnote(){if(!Song.on)sound(true);Song.cue(i)},atlas:menu,playall(){Song.stopCoda();if(!Song.on&&!Speech.on)sound(true);Speech.final(true)}
 };
 panel.onclick=e=>{let b=e.target.closest('button');if(!b||b.disabled||guide.open||b.closest('.toy'))return;
  let action=b.dataset.act;if(action&&actions[action])actions[action]();else answer(b)
@@ -233,7 +337,7 @@ window.addEventListener('wheel',e=>{
  if(d&&(view==='travel'||view==='reward')){e.preventDefault();go(d*(e.deltaMode===1?19:e.deltaMode===2?590:1)/(Town.portrait?690:1100))}
 },{passive:false});
 function draw(){
- Town.draw({view,pos,i,t,age,calm,move,solved,dist,talk,elapsed:t-answered});
+ Town.draw({view,pos,i,t,age,calm,move,solved,dist,talk,elapsed:t-answered,voice:Speech.pose()});
 }
 function update(now){
  requestAnimationFrame(update);
@@ -260,6 +364,10 @@ function resize(){Town.fit();dirty=true;if(ready){draw();canvas.classList.add('p
 window.addEventListener('walkimage',()=>{dirty=true});
 window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{last=0;Song.pause(document.hidden);dirty=true});
-app.toggleAttribute('data-calm',calm);cover();requestAnimationFrame(update);
+app.toggleAttribute('data-calm',calm);cover();
+function showVoices(){
+ if(location.hash==='#voices'){menu();pickDialogue=true;drawGuide()}
+}
+window.addEventListener('hashchange',showVoices);showVoices();requestAnimationFrame(update);
 Town.ready.then(()=>{ready=true;resize();Town.prime(1);document.fonts.ready.then(resize)}).catch(()=>toast('Не все рисунки загрузились. Обнови страницу.'));
 })();

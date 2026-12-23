@@ -250,3 +250,33 @@ h1{font-size:6.9vh;top:calc(var(--top) + 61px)}.startblock{bottom:calc(var(--bot
 .park button svg{width:52%;height:52%}
 .park button:not(.lit) svg{clip-path:inset(0 0 17%)}
 .park button.lit svg{transform:translateY(-18%) scale(1.34)}
+
+#voice[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:var(--paper)}
+#voice[aria-pressed=false]:after{content:'';position:absolute;width:57%;height:2px;transform:rotate(49deg);background:currentColor;box-shadow:0 -1.65px var(--paper)}
+.conversation.held .reply{visibility:hidden;animation:none}
+.conversation:not(.held) .reply{visibility:visible}
+.speech .portrait{outline:2.5px solid transparent;outline-offset:2px;transition:outline-color .16s}
+.speech.voicing .portrait{outline-color:var(--pine)}
+.reply.voicing .portrait{outline-color:var(--red)}
+#listenAll{margin:.6em 0 .1em;background:var(--pine);border-radius:30px;color:var(--paper);padding:.55em 1em;font-size:16px;display:inline-flex;gap:.55em;align-items:center}
+#listenAll[hidden]{display:none}
+#places .who{font-size:.78em;line-height:1.1;display:block;font-weight:620;opacity:.8;margin:.2em 0}
+#places b{font-weight:720}
+.replayBox{display:flex;align-items:flex-start;flex-direction:column;gap:.37em}
+@media(max-width:780px){
+ .iconbtn{flex-shrink:0}#app[data-view=intro] #atlas{padding:0 .57em;font-size:13px}
+ .tools{gap:5px}#meter{gap:2px}#meter i{height:clamp(3px,1vw,6px)}#progress{padding:1px 0;gap:5px}
+ .replayBox{gap:.6em}
+}
+@media(max-width:570px){
+ #app[data-view=intro] #atlas{aspect-ratio:1;padding:0}#app[data-view=intro] #atlas span{display:none}
+ #number{font-size:11px}#meter i.here{box-shadow:0 0 0 1px var(--paper),0 0 0 2px var(--red)}
+}
+@media(max-width:389px){
+ #meter{display:none}#number{font-size:12px}#progress{padding:.34em .42em}
+ .tools{gap:4px}.footrow .go{gap:.4em;min-width:0;padding-inline:1.12em}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #atlas{padding:0;aspect-ratio:1;border-radius:50%}#atlas span{display:none}
+ #meter{gap:2px}#meter i{height:4px}
+}
