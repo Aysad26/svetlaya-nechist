@@ -37,20 +37,42 @@ const Song=(()=>{
      osc.onended=()=>{osc.disconnect();g.disconnect();env.disconnect()};
    }
  }
+ // «Ветер над Турой» — flowing woodwind, «Карусель» — quick fairground rondo.
+ const bankTune=[[[0,71,3.7],[4,69,1.5]],[[0,66,2.9],[3,71,2.1]],[[0,72,2.9],[3,76,1.8],[5,74,.8]],[[0,71,4.9]],
+ [[0,67,2.6],[3,64,1.6],[5,67,.9]],[[0,69,2.7],[3,72,2.6]],[[0,74,3.2],[4,69,1.65]],[[0,71,4.5]],
+ [[0,76,3.6],[4,74,1.7]],[[0,71,3.4],[4,66,1.6]],[[0,67,2],[2,72,3.3]],[[0,69,1.6],[2,67,.7],[3,64,2.3]],
+ [[0,62,1.7],[2,67,3]],[[0,72,2.2],[3,67,2.3]],[[0,69,2.2],[3,66,2.5]],[[0,67,5]]];
+ const carnival=[[74,71,67,71],[71,74,78,74],[76,79,76,72],[74,71,67],[71,67,64,67],[72,69,64,69],[74,76,78,81],[79,74,71],[76,71,67,71],[78,74,71,74],[79,76,72,76],[81,76,72],[79,74,71,74],[76,79,84,79],[78,74,69,66],[67,74,79]].map(notes=>notes.map((m,k)=>[[0,2,3,5][k],m,[1.26,.64,notes.length===3?2.6:1.18,.7][k]]));
+ let chapter=0,wanted=0;
+ function place(i){wanted=i<6?0:i<11?1:2}
+ function fx(action,amount=0){
+   if(!ctx||!enabled||frozen)return;
+   let t=ctx.currentTime+.01,val=[67,71,74,79,83,86][amount%6];
+   if(action==='click'){tone(val,t,.06,.094,0,master);breath(t,.05,2100,.042)}
+   if(action==='turn'){tone(48+amount,t,.076,.087,3,master,-4);breath(t,.1,1320,.105,3)}
+   if(action==='water'){tone(val,t,.12,.123,0,master,13);breath(t,.132,2350,.074)}
+   if(action==='cat'){tone(74+amount,t,.19,.085,2,master,6);tone(80+amount,t+.105,.136,.057,2,master,-8)}
+   if(action==='drum'){tone(55+3*amount,t,.112,.178,3,master,-13);breath(t,.09,345,.141)}
+   if(action==='paper'){breath(t,.16,3200,.136,.5,master,.39);tone(78,t+.07,.061,.044,3,master,1)}
+   if(action==='oops'){tone(64,t,.073,.075,2,master,-2);tone(60,t+.083,.093,.06,2,master)}
+ }
  function tick(){
     if(!enabled||!ctx||frozen)return;
     const now=ctx.currentTime;if(now<restUntil)return;
     if(clock<now-.04)clock=now+.04;
     while(clock<now+.24){
-     const j=step%6,b=Math.floor(step/6)%16,cycle=Math.floor(step/96)%3,bar=chords[b],beat=.219+(b===15?.012:0);
+     if(wanted!==chapter&&step%6===0){chapter=wanted;step=0}
+     const j=step%6,b=Math.floor(step/6)%16,cycle=Math.floor(step/96)%3,bar=chords[b],beat=[.219,.248,.181][chapter]+(b===15?.012:0);
      const pulse=clock+(j%3===2?.012:0);
-     if(!j||j===3)tone(root[b]+(j===3?7:0),pulse,.32,j===0?.16:.088,3);
+     if(!j||j===3&&chapter!==1)tone(root[b]+(j===3?7:0),pulse,.32,j===0?.16:.088,3);
      if([1,2,4,5].includes(j)&&(cycle!==2||j%2)){
        tone(bar[([0,0,1,0,2,1][j]+cycle)%3]-12,pulse,.133+.053*(j%2),j===1?.061:.041,0)
      }
      if(j===3&&progress>2)tone(bar[0]+12,pulse,.37,.022,1);
-     for(let [k,n,d] of theme[b])if(j===k){
-       let color=cycle===1?2:1;
+     if(chapter===1&&j===3)tone(bar[1]+12,pulse,.81,.046,1);
+     if(chapter===2&&(j===0||j===3))breath(pulse,.096,840,.041,.7,bus);
+     for(let [k,n,d] of [theme,bankTune,carnival][chapter][b])if(j===k){
+       let color=chapter===1?2:chapter===2?cycle===1?0:1:cycle===1?2:1;
        tone(n+(cycle===2?-12:0),pulse,beat*d,.098,color);
        if((b===3||b===7||b===15)&&!j){tone(n+7,pulse+beat*2.05,.38,.044,1);tone(n+12,pulse+beat*3,.84,.034,1)}
      }
@@ -142,5 +164,5 @@ const Song=(()=>{
  }
  function hush(){if(ctx)restUntil=ctx.currentTime+2.4}
  function pause(p){frozen=p;if(!ctx)return;if(p)ctx.suspend().catch(()=>{});else if(enabled)ctx.resume().catch(()=>{})}
- return {toggle,cue,final,tap,hush,pause,stopCoda,get on(){return enabled}}
+ return {place,fx,toggle,cue,final,tap,hush,pause,stopCoda,get on(){return enabled}}
 })();

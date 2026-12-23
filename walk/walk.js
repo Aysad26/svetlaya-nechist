@@ -15,7 +15,7 @@ function mode(v){
  change++;clearTimers();view=v;app.dataset.view=v;start=t;age=0;drag=null;wait=false;sampling=false;alert.hidden=true;dirty=true;
  if(v!=='travel'){move=0;auto=false;target=pos=i;dist=0}
  meter.hidden=v==='intro';credits.hidden=v!=='intro';travel.hidden=v!=='travel';panel.hidden=v==='travel';label.hidden=v==='intro'||v==='travel';label.textContent=route[i].place;
- updateMeter();Town.prime(i);Town.prime(i+1);Town.prime(i-1);
+ app.toggleAttribute("data-water",i===6||i===7);Song.place(i);updateMeter();Town.prime(i);Town.prime(i+1);Town.prime(i-1);
 }
 function render(html){
  panel.innerHTML=html;
@@ -35,14 +35,14 @@ function cover(){
 function head(title,add=''){return '<div class="headrow"><span class="tag">'+title+'</span>'+add+'</div>'}
 function footer(link,title,id){return '<div class="footrow">'+link+nav(title,id)+'</div>'}
 function speaker(name,line,pic,reply=false){
- const heads={0:[1.99,62,25],2:[1.87,63,27],3:[3.1,50,13],4:[1.92,57,22],5:[1.62,48,30],6:[1.93,48,22],8:[2.37,49,20],9:[3.26,49,13],11:[1.77,55,25],12:[2.41,78,35],14:[2.65,56,16],15:[2.04,60,23],17:[2.25,55,24],19:[2.17,58,19],20:[1.84,53,28]};
+ const heads={0:[2.55,59,15],2:[1.88,54,22],3:[3.58,45,11],4:[2.46,35,37],5:[1.62,43,29],6:[2.16,53,22],8:[3.45,53,14],9:[3.9,55,12],10:[3.9,48,12],12:[2.03,48,29],14:[3.61,53,12],15:[2.26,61,19],17:[3.25,50,15],19:[2.78,44,19],20:[2.67,57,34]};
  let [scale,x,y]=reply?heads[route[i].guest]:[1,50,50];
  return '<div class="speech '+(reply?'reply':'')+'"><div class="portrait"><img alt="" src="'+pic+'" style="--scale:'+scale+';--faceX:-'+x+'%;--faceY:-'+y+'%'+'"></div><div><b class="byline">'+name+'</b><p>'+line+'</p></div></div>'
 }
 function enter(num){
  if(num<0||num>=n||num>solved)return;
  i=num;mode('talk');let r=route[i];talk=Math.min(1.76,.67+r.lines[0].length*.015);if(calm)talk=0;
- render('<article class="card conversation" style="--say:'+talk+'s">'+speaker('Кикимора',r.lines[0],'town/kika.webp')+speaker(r.who,r.lines[1],'friends/'+r.guest+'.webp',true)+footer(i<solved?small('К заданию','quiz'):small('Ещё раз','speak'),i<solved?'К факту':'К заданию',i<solved?'reward':'quiz')+'</article>')
+ render('<article class="card conversation" style="--say:'+talk+'s">'+speaker('Кикимора',r.lines[0],'town/kika.webp')+speaker(r.who,r.lines[1],'cast/'+r.guest+'.webp',true)+footer(i<solved?small('К заданию','quiz'):small('Ещё раз','speak'),i<solved?'К факту':'К заданию',i<solved?'reward':'quiz')+'</article>')
 }
 function field(){return panel.querySelector('.exercise')}
 function hint(str,err=true){let node=$('#feedback');if(node){node.textContent=str;node.classList.toggle('info',!err)}}
@@ -50,7 +50,10 @@ function task(){
  mode('quiz');let r=route[i];done.clear();run=[];count=r.start??r.min??1;
  render('<article class="card puzzle">'+head('Задание '+fmt(i+1),small('Диалог','speak'))+'<h2>'+r.ask+'</h2><div class="exercise"></div><p class="hint" id="feedback" role="status"></p></article>');
  const f=field();
- if(r.kind==='pick'){
+ if(Activities.has(r.kind)){
+   let finished=false;
+   Activities.mount(f,r,calm,()=>{if(finished||view!=='quiz')return;finished=wait=true;later(win,810)},hint,small,later)
+ }else if(r.kind==='pick'){
   f.innerHTML=r.answers.map((ans,k)=>'<button class="choice" data-pick="'+k+'"><span class="num">'+'АБВ'[k]+'</span>'+ans+'</button>').join('')
  }else if(r.kind==='count'){
   f.innerHTML='<div class="counter"><button class="iconbtn" aria-label="Уменьшить" data-inc="-1">−</button><output></output><button class="iconbtn" aria-label="Увеличить" data-inc="1">+</button></div>'+footer(small('Подсказка','hint'),'Проверить','count');
@@ -87,7 +90,7 @@ function playPattern(){
  queue.push(setTimeout(()=>{sampling=false;hint('Теперь твоя очередь',false);beats([])},sequence.length*506+363))
 }
 function error(node){
- hint(route[i].hint);if(node){node.classList.remove('wrong');void node.offsetWidth;node.classList.add('wrong');later(()=>node.classList.remove('wrong'),620)}
+ Song.fx('oops');hint(route[i].hint);if(node){node.classList.remove('wrong');void node.offsetWidth;node.classList.add('wrong');later(()=>node.classList.remove('wrong'),620)}
 }
 function answer(b){
  if(wait||view!=='quiz')return;
@@ -98,7 +101,7 @@ function answer(b){
  }
  if(d.inc){count=clamp(count+Number(d.inc),r.min,r.max);showCount();hint('');return}
  if(d.tile!=null){
-   let k=+d.tile;if(run.includes(k))return;run.push(k);tiles();
+   let k=+d.tile;if(run.includes(k))return;run.push(k);Song.fx('click',run.length);tiles();
    if(run.length<r.solution.length)return;
    wait=true;
    if(run.every((el,j)=>el===r.solution[j])){later(win,450);return}
@@ -106,7 +109,7 @@ function answer(b){
  }
  if(d.pair!=null){
     let k=+d.pair;if(done.has(k)||run.includes(k))return;
-    run.push(k);pairs();if(run.length===1)return;
+    run.push(k);Song.fx('click',k);pairs();if(run.length===1)return;
     let [a,b]=run;wait=true;
     if(r.solution[a]===r.solution[b]){
        done.add(a);done.add(b);run=[];wait=false;hint('');pairs();if(done.size===r.solution.length){wait=true;later(win,450)}
@@ -196,7 +199,7 @@ const actions={
  count(){if(count===route[i].solution)win();else error($('.counter'))},
  playnote(){if(!Song.on)sound(true);Song.cue(i)},atlas:menu,playall(){if(!Song.on)sound(true);Song.final();toast('Пятнадцать огоньков · мелодия города')}
 };
-panel.onclick=e=>{let b=e.target.closest('button');if(!b||b.disabled||guide.open)return;
+panel.onclick=e=>{let b=e.target.closest('button');if(!b||b.disabled||guide.open||b.closest('.toy'))return;
  let action=b.dataset.act;if(action&&actions[action])actions[action]();else answer(b)
 };
 document.addEventListener('keydown',e=>{
@@ -204,7 +207,7 @@ document.addEventListener('keydown',e=>{
  if(guide.open)return;
  if(e.key==='Escape'){menu();return}
  if(view==='intro'&&e.key==='Enter'&&document.activeElement===document.body){e.preventDefault();panel.querySelector('button')?.click();return}
- if(view==='quiz'&&/^[1-6]$/.test(e.key)){let b=field()?.querySelectorAll('.choice,.pad,.tile,.match')[+e.key-1];if(b&&!e.repeat)b.click();return}
+ if(view==='quiz'&&/^[1-6]$/.test(e.key)){let b=field()?.querySelectorAll('.choice,.pad,.tile,.match,.toy button')[+e.key-1];if(b&&!e.repeat)b.click();return}
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     if(view==='quiz'&&route[i].kind==='count'){field().querySelector('[data-inc="'+(e.key==='ArrowRight'?1:-1)+'"]')?.click();return}
     e.preventDefault();go(e.key==='ArrowRight'?.107:-.107)

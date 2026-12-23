@@ -19,7 +19,7 @@ function flecks(el,points){
 }
 flecks($('.moon'),[[65,415,22,'#f3cc74',lightDust[0]],[144,228,14,'#fff9e7',lightDust[1]],[88,613,11,'#fff9e7',lightDust[2]]])
 flecks($('.sun'),[[897,468,20,'#fff9e7',lightDust[0]],[767,145,13,'#fff9e7',lightDust[2]]])
-const layers=$$('[data-depth]');function depth(){if(innerWidth<=960){const btn=$('#motion'),r=btn.getBoundingClientRect();btn.classList.toggle('reading',Array.from(document.querySelectorAll('#world .text,#bio > *, .location,#read .spread,#shelf')).some(el=>{let b=el.getBoundingClientRect();return b.right>r.left-10&&b.top<r.bottom+12&&b.bottom>r.top-12}))}else $('#motion').classList.remove('reading');if(pause)return;for(let el of layers){let r=el.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;let p=(innerHeight-2*r.top-r.height)/(innerHeight+r.height);el.style.setProperty('--y',Math.min(1,Math.max(-1,p))*Number(el.dataset.depth)*(mobile.matches?.38:1)+'px')}}
+const layers=$$('[data-depth]');function depth(){if(innerWidth<=960){const btn=$('#motion'),r=btn.getBoundingClientRect();btn.classList.toggle('reading',Array.from(document.querySelectorAll('#world .text,#bio > *, .location,#read .spread,#shelf,#invite .callout')).some(el=>{let b=el.getBoundingClientRect();return b.right>r.left-10&&b.top<r.bottom+12&&b.bottom>r.top-12}))}else $('#motion').classList.remove('reading');if(pause)return;for(let el of layers){let r=el.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;let p=(innerHeight-2*r.top-r.height)/(innerHeight+r.height);el.style.setProperty('--y',Math.min(1,Math.max(-1,p))*Number(el.dataset.depth)*(mobile.matches?.38:1)+'px')}}
 let waiting=false;function onScroll(){if(!waiting){waiting=true;requestAnimationFrame(()=>{depth();waiting=false})}}
 addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);depth()
 for(let btn of document.querySelectorAll('.controls button,.location button,.up')){
@@ -76,7 +76,27 @@ function pair(sel,go){let [l,r]=$$(sel+' button');l.onclick=()=>go(-1);r.onclick
 function swipe(el,cb){let x,y;el.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-y))cb(dx<0?1:-1)})}
 select(current);pair('#heroes .controls',d=>select(current+d));swipe(cast,d=>select(current+d))
 const places=[[86,16,'Мост Влюблённых','Здесь Хранитель мирит влюблённых. Он мечтает о морозе, когда люди сами потянутся друг к другу за теплом.'],[42,24,'Река Тура','Летом Руська плавает в Туре. Зимой у русалки вместо хвоста появляются крылья. Присмотритесь к белой голубице!'],[16,76,'Сквер сибирских кошек','Золотые котята так смирно сидят на каменных тумбах. Но стоит зазеваться, и вот уже два рыжих хвоста уносят один чебурек.'],[51,39,'Цветной бульвар','За колесом обозрения отыщите фонтан «Времена года». В первой повести у рыжей девицы есть вопросы ко всем четырём изваяниям.'],[13,17,'Профсоюзный мост','У этого моста тоже есть Хранитель. Зовут его Бродник, и с ним лучше не заводить разговор о бывших возлюбленных.']]
-const map=$('#map'),pan=$('.pan'),locationInfo=$('.location'),pinCoords=[[84,23],[35,29],[14,77],[50,44],[12,21]],guides=[2,8,7,1,13];
+places.push(
+ [73,69,'Круглая баня','Кикимора зовёт на чай. Адрес подскажет сама баня. Где ещё в Тюмени увидишь здание в форме шайбы?'],
+ [47,12,'Свято-Троицкий монастырь','В 1616 году здесь основали монастырь. А когда появился каменный собор? Послушайте рассказ Милы.'],
+ [85,39,'Казённые амбары','В 1702 году здесь возвели амбары. Позже над ними вырос Благовещенский собор. Теперь у моста можно увидеть его макет.']
+)
+places[3][3]='У колеса обозрения есть часы с двенадцатью окошками. Мотя уже ждёт, когда в них покажутся герои сказок.'
+const sources=[["01","https://disk.yandex.ru/d/62rg3D85ujNnKA/01%20%20%20%D0%9A%D0%B8%D0%BA%D0%B8%D0%BC%D0%BE%D1%80%D0%B0%20%20%20%E2%80%A2%20%20%20%D0%9A%D1%80%D1%83%D0%B3%D0%BB%D0%B0%D1%8F%20%D0%B1%D0%B0%D0%BD%D1%8F.mp4"],["04","https://disk.yandex.ru/d/62rg3D85ujNnKA/04%20%20%20%D0%9C%D0%BE%D1%82%D1%8F%20%20%20%E2%80%A2%20%20%20%D0%A6%D0%B2%D0%B5%D1%82%D0%BD%D0%BE%D0%B9%20%D0%B1%D1%83%D0%BB%D1%8C%D0%B2%D0%B0%D1%80.mp4"],["12","https://disk.yandex.ru/d/62rg3D85ujNnKA/12%20%20%20%D0%9C%D0%B8%D0%BB%D0%B0%20%20%20%E2%80%A2%20%20%20%D0%A1%D0%B2%D1%8F%D1%82%D0%BE-%D0%A2%D1%80%D0%BE%D0%B8%D1%86%D0%BA%D0%B8%D0%B9%20%D0%BC%D0%BE%D0%BD%D0%B0%D1%81%D1%82%D1%8B%D1%80%D1%8C.mp4"],["13","https://disk.yandex.ru/d/62rg3D85ujNnKA/13%20%20%20%D0%91%D1%83%D1%81%D0%B5%D1%87%D0%BA%D0%B0%20%20%20%E2%80%A2%20%20%20%D0%9A%D0%B0%D0%B7%D1%91%D0%BD%D0%BD%D1%8B%D0%B5%20%D0%B0%D0%BC%D0%B1%D0%B0%D1%80%D1%8B.mp4"]]
+const movies={3:[1,'Мотя и музыкальные часы'],5:[0,'Кикимора и Круглая баня'],6:[2,'Мила и Свято-Троицкий монастырь'],7:[3,'Бусечка и казённые амбары']}
+const cinema=$('#cinema'),screenFilm=cinema.querySelector('video')
+function openFilm(i){
+ if(!movies[i]||cinema.open)return
+ const [key,title]=movies[i], [id,backup]=sources[key]
+ $('#film-title').textContent=title
+ $('#film-original').href=backup
+ screenFilm.src='clip-'+id+'.mp4';cinema.showModal()
+ screenFilm.play().catch(()=>{})
+}
+cinema.querySelector('button').onclick=()=>cinema.close()
+cinema.onclick=e=>{if(e.target===cinema)cinema.close()}
+cinema.onclose=()=>{screenFilm.pause();screenFilm.removeAttribute('src');screenFilm.load()}
+const map=$('#map'),pan=$('.pan'),locationInfo=$('.location'),pinCoords=[[84,23],[35,29],[14,77],[50,44],[12,21],[73,69],[47,12],[85,39]],guides=[2,8,7,5,13,1,9,0];
 const stops=document.createElement('div')
 stops.className='stops'
 pan.before(stops)
@@ -95,22 +115,63 @@ let pins=places.map(([, ,name],i)=>{
  stops.append(stop);map.append(pin)
  return pin
 })
+// Keep the active pin next to its bubble without hiding another stop.
+function fitCard(i){
+ const w=map.clientWidth,h=map.clientHeight,W=bubble.offsetWidth,H=bubble.offsetHeight
+ if(!W||!H)return
+ const dots=pinCoords.map(([x,y])=>[w*x/100,h*y/100]),[cx,cy]=dots[i]
+ const r=pins[i].offsetWidth/2+7, gap=Math.ceil(r*1.25+8)
+ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
+ let best=Infinity,l=0,t=0
+ function consider(a,b,bias){
+  const x=clamp(a,12,w-W-12),y=clamp(b,14,h-H-25)
+  const d=Math.hypot(cx-clamp(cx,x,x+W),cy-clamp(cy,y,y+H))
+  let cost=bias+Math.hypot(cx-x-W/2,cy-y-H/2)*.1+Math.max(0,d-gap)*.7
+  dots.forEach(([px,py],j)=>{
+   const distance=Math.hypot(px-clamp(px,x,x+W),py-clamp(py,y,y+H))
+   const overlap=(j===i?gap-1:r+3)-distance
+   if(overlap>0)cost+=j===i?100000+5000*overlap:1000+120*overlap
+  })
+  if(cost<best){best=cost;l=x;t=y}
+ }
+ for(let n=0;n<=24;n++){
+  const f=n/24,off=Math.abs(f-.5)*22
+  consider(cx+gap,cy-H*f,off+(cx>w*.55?6:0))
+  consider(cx-gap-W,cy-H*f,off+(cx>w*.55?0:6))
+  consider(cx-W*f,cy+gap+9,off+19)
+  consider(cx-W*f,cy-gap-H,off+19)
+ }
+ if(best>=1000){
+  const xx=[12,w-W-12,cx-W/2],yy=[14,h-H-25,cy-H/2]
+  dots.forEach(([px,py],j)=>{
+   const v=j===i?gap:r+5
+   xx.push(px+v,px-W-v)
+   yy.push(py+v+9,py-H-v)
+  })
+  for(const a of xx)for(const b of yy)consider(a,b,25)
+ }
+ bubble.style.left=l+'px';bubble.style.top=t+'px'
+}
 function place(i,first=false){
  pos=(i+places.length)%places.length
  pins.forEach((p,j)=>{for(let el of [p,stops.children[j]]){el.classList.toggle('active',pos===j);el.setAttribute('aria-pressed',j===pos)}})
  let [x,y]=pinCoords[pos],[,,name,desc]=places[pos]
- bubble.classList.toggle('west',x>55)
- bubble.style.left=x+'%';bubble.style.top=([23,17,77,50,48][pos])+'%'
- bubble.innerHTML='<img alt="" src="'+portraitURL(guides[pos])+'"><div><h3>'+name+'</h3><p>'+desc+'</p></div>'
- $('#place').innerHTML='<small>'+n2(pos+1)+' / 05</small><h3>'+name+'</h3><p>'+desc+'</p>'
+ const watch=movies[pos]?'<button class="watch" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3L21 12 5 21Z"/></svg>Смотреть видео</button>':''
+ const copy='<h3>'+name+'</h3><p>'+desc+'</p>'+watch
+ bubble.innerHTML='<img alt="" src="'+portraitURL(guides[pos])+'"><div>'+copy+'</div>'
+ $('#place').innerHTML='<small>'+n2(pos+1)+' / '+n2(places.length)+'</small>'+copy
+ for(const btn of document.querySelectorAll('#places .watch'))btn.onclick=()=>openFilm(pos)
+ fitCard(pos)
  pan.scrollTo({left:pan.scrollWidth*x/100-pan.clientWidth/2,behavior:first||pause?'instant':'smooth'})
  if(!pause&&!first)bubble.animate([{opacity:0,scale:.94},{opacity:1,scale:1}],{duration:280,easing:'ease-out'})
 }
-place(0,true);pair('.location',d=>place(pos+d))
+place(0,true)
+$('.location > .prev-place').onclick=()=>place(pos-1)
+$('.location > .next-place').onclick=()=>place(pos+1)
 map.querySelector('img').draggable=false
 let drag=null,blockClick=false
 pan.addEventListener('pointerdown',e=>{
- if(e.pointerType==='touch'||e.button!==0)return
+ if(e.pointerType==='touch'||e.button!==0||e.target.closest('.watch'))return
  drag={x:e.clientX,offset:pan.scrollLeft};blockClick=false
 })
 pan.addEventListener('pointermove',e=>{
@@ -120,7 +181,8 @@ pan.addEventListener('pointermove',e=>{
 })
 for(let name of ['pointerup','pointercancel','lostpointercapture'])pan.addEventListener(name,()=>{drag=null;setTimeout(()=>blockClick=false,50)})
 pan.addEventListener('click',e=>{if(blockClick)e.stopPropagation()},true)
-new ResizeObserver(()=>place(pos,true)).observe(pan)
+new ResizeObserver(()=>{fitCard(pos);if(pan.scrollWidth>pan.clientWidth)pan.scrollLeft=pan.scrollWidth*pinCoords[pos][0]/100-pan.clientWidth/2}).observe(pan)
+new ResizeObserver(()=>fitCard(pos)).observe(bubble)
 let page=0,changing=false
 const pagesEl=$('#page')
 function showPage(){
@@ -135,7 +197,7 @@ function showPage(){
 }
 function flip(d){let next=page+d*(mobile.matches?1:2);if(changing||next<0||next>=6)return;page=next;if(pause)return showPage();changing=true;let t=$('.turn');t.classList.toggle('reverse',d<0);t.classList.add('flipping');setTimeout(showPage,235);setTimeout(()=>{changing=false;t.classList.remove('flipping')},580)}
 showPage();mobile.addEventListener('change',showPage);pair('#read .controls',flip);swipe($('.spread'),flip)
-document.addEventListener('keydown',e=>{if(e.key==='Escape')menuOpen(false);if(!['ArrowLeft','ArrowRight'].includes(e.key))return;if(!e.target.closest('#read,#heroes,#places'))return;e.preventDefault();let d=e.key==='ArrowRight'?1:-1;if(e.target.closest('#read'))flip(d);if(e.target.closest('#heroes')){select(current+d);if(e.target.closest('.actor'))actors[current].focus({preventScroll:true})};if(e.target.closest('#places'))place(pos+d)})
+document.addEventListener('keydown',e=>{if(cinema.open)return;if(e.key==='Escape')menuOpen(false);if(!['ArrowLeft','ArrowRight'].includes(e.key))return;if(!e.target.closest('#read,#heroes,#places'))return;e.preventDefault();let d=e.key==='ArrowRight'?1:-1;if(e.target.closest('#read'))flip(d);if(e.target.closest('#heroes')){select(current+d);if(e.target.closest('.actor'))actors[current].focus({preventScroll:true})};if(e.target.closest('#places'))place(pos+d)})
 const books=[['Хранитель Моста влюблённых','hranitel-mosta-vlublennyh-72820127'],['Голубая кровь','golubaya-krov-73493738'],['По следам Кикиморы','po-sledam-kikimory-74697274'],['Бусечка, Кикимора и прочая нечисть','busechka-kikimora-i-prochaia-nechist-75180863']]
 $('#shelf').innerHTML=books.map(([name,slug],i)=>'<a target="_blank" rel="noopener" href="https://www.litres.ru/book/svetlana-sadyrina/'+slug+'/"><img width="800" height="1200" loading="lazy" src="'+(26+i)+'.webp" alt="'+name+'"><strong>'+(i===3?'Сборник из трёх повестей':name)+'</strong><span>Купить на Литрес ↗</span></a>').join('')
 

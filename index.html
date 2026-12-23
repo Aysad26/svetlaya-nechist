@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="Сказочная Тюмень на берегу Туры">
 <link rel="icon" type="image/svg+xml" href="book.svg">
 <link rel="preload" href="golos.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="rubik.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="main.css?v=8"></head><body>
+<link rel="preload" href="rubik.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="main.css?v=13"></head><body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
 <symbol id="book" viewBox="0 0 32 30"><path d="M16 9Q9 4 2 6V25Q9 23 16 28Q23 23 30 25V6Q23 4 16 9V27M10 3L8 1M16 5V1M22 3L24 1" stroke="currentColor" fill="none" stroke-width="2.3" stroke-linejoin="round"/></symbol>
 <symbol id="cloud" viewBox="0 0 300 80"><path d="M0 72Q7 56 41 59C32 32 70 27 81 39C95 -7 166 -17 187 38Q222 20 238 53Q283 47 300 70Q145 81 0 72"/></symbol>
@@ -37,8 +37,21 @@
 </section>
 <section id="world"><div class="text"><b>Мир книг Светланы Садыриной</b><h2>У каждого моста<br>свой Хранитель</h2><p>На Мосту Влюблённых в Тюмени ссорятся двое. Дождь льёт, а им хоть бы что. И только один зелёный обитатель моста мечтает о зиме. Тогда люди будут крепче держаться за руки, и ему наконец не придётся их мирить.</p><p>А если свернуть с набережной? У золотых котят найдутся дела поважнее, чем сидеть на пьедестале. А у рыжей девицы в зелёном пальто на каждого найдётся протокол.</p><a class="under" href="#places">Гулять по Тюмени ↓</a></div><div class="keeper" data-depth="78"><div></div><img width="1109" height="1307" loading="lazy" src="2.webp" alt="Хранитель задумался"><i>✦</i><i>✧</i></div></section>
 <section id="heroes"><b>Знакомьтесь поближе</b><h2>Кто здесь живёт?</h2><div class="gallery" role="region" aria-roledescription="карусель" aria-label="Галерея героев"><div id="cast"></div><div class="controls"><button aria-label="Предыдущий герой">←</button><span></span><button aria-label="Следующий герой">→</button></div><div id="bio" aria-live="polite"></div></div></section>
-<section id="places"><div class="intro"><b>По следам героев</b><h2>Сказочная Тюмень</h2><p>Выберите место на карте и узнайте, кого там можно встретить.</p></div><div class="pan" tabindex="0" role="region" aria-label="Места на карте Тюмени"><div id="map"><img width="1774" height="887" loading="lazy" src="30.webp" alt="Рисованная панорама Тюмени с Турой, мостом, парками и деревянными домами"><div class="clouds"></div></div></div><div class="location"><button aria-label="Предыдущее место">←</button><div aria-live="polite" id="place"></div><button aria-label="Следующее место">→</button></div></section>
+<section id="places"><div class="intro"><b>По следам героев</b><h2>Сказочная Тюмень</h2><p>Выберите место на карте и узнайте, кого там можно встретить.</p></div><div class="pan" tabindex="0" role="region" aria-label="Места на карте Тюмени"><div id="map"><img width="1774" height="887" loading="lazy" src="30.webp" alt="Рисованная панорама Тюмени с Турой, мостом, парками и деревянными домами"><img class="bath-map" src="tyumen-bath.webp" alt="" loading="lazy"><div class="clouds"></div></div></div><div class="location"><button class="prev-place" aria-label="Предыдущее место">←</button><div aria-live="polite" id="place"></div><button class="next-place" aria-label="Следующее место">→</button></div></section>
+<section id="invite" aria-labelledby="invite-title">
+ <div class="atlas-girl">
+ <img src="tyumen-guide.webp" width="1254" height="1254" loading="lazy" alt="Кикимора подмигивает и разворачивает карту Тюмени">
+ <svg class="guide-wink" aria-hidden="true" viewBox="0 0 1254 1254">
+ <defs><linearGradient id="lid" x2="0" y2="1"><stop stop-color="#d8915a"/><stop offset=".52" stop-color="#ffc286"/><stop offset="1" stop-color="#f3b17b"/></linearGradient></defs>
+ <g class="eyelid"><path d="M677 252 Q694 271 705 253 C731 223 775 242 784 274 Q760 298 711 284Z" fill="url(#lid)"/>
+ <path d="M683 258 Q697 268 710 264 Q742 279 778 267 C747 290 717 278 702 270 Q690 268 683 258Z" fill="#342117"/>
+ <path d="M718 281 Q739 291 759 282" fill="none" stroke="#a8593e" stroke-width="2.5" stroke-linecap="round"/></g>
+ </svg></div>
+ <div class="callout"><b>Игра · 15 остановок</b><h2 id="invite-title">Прогулка<br>с Кикиморой</h2><p>Как звучит Тюмень? Начните с капли у Круглой бани, соберите Мост Влюблённых из кусочков и разбудите музыкальные часы. В конце сыграет ваша мелодия города.</p>
+ <a class="cta" href="https://aysad26.github.io/svetlaya-nechist/walk/">Пойти гулять <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H21M13 4L21 12 13 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+</section>
+<dialog id="cinema" aria-labelledby="film-title"><div class="reel"><div class="film-head"><h3 id="film-title"></h3><button type="button" autofocus aria-label="Закрыть видео">×</button></div><video controls playsinline preload="none" aria-labelledby="film-title"></video><a target="_blank" rel="noopener" id="film-original">Оригинал на Яндекс Диске ↗</a></div></dialog>
 <section id="read"><b>Хранитель Моста влюблённых</b><h2>Первые страницы</h2><div class="spread"><div id="page" aria-live="polite"></div><div class="turn"></div></div><div class="controls"><button aria-label="Назад по книге">←</button><span></span><button aria-label="Вперёд по книге">→</button></div></section>
 <section id="books"><b>Светлана Садырина</b><h2>Три истории<br>и один сборник</h2><div id="shelf"></div><a class="under" target="_blank" rel="noopener" href="https://www.litres.ru/series/nechist-iz-zakoulkov-903216/">Вся серия на Литрес ↗</a></section>
 </main><footer><div class="runners"><img width="1300" height="520" loading="lazy" src="7.webp" alt="Два золотых котёнка"></div><div><h2>До встречи<br>в закоулках!</h2><a class="cta" target="_blank" rel="noopener" href="https://vk.ru/im/channels/-244335178">В сообщество ВК ↗</a></div><a href="#top" class="up" aria-label="Наверх">↑</a></footer>
-<script src="data.js"></script><script src="motion.js?v=8"></script><script src="main.js?v=8"></script></body></html>
+<script src="data.js"></script><script src="motion.js?v=8"></script><script src="main.js?v=13"></script></body></html>

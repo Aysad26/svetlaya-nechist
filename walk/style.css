@@ -193,3 +193,60 @@ h1{font-size:6.9vh;top:calc(var(--top) + 61px)}.startblock{bottom:calc(var(--bot
  #travel{bottom:3vh}
 }
 @media(max-width:475px) and (orientation:landscape){#meter{display:none}}
+
+.toy{width:100%;max-width:min(100%,47vh);margin:auto;display:grid;gap:.6em;justify-items:center}
+.toy .sub{font-size:.83em;padding:.2em .7em}
+.toy button{touch-action:manipulation}
+.toy button:focus-visible{outline:3px solid var(--red);outline-offset:2px;z-index:4}
+.toy svg{width:100%;height:100%;display:block;pointer-events:none}
+.toy .photo{position:relative;width:100%;aspect-ratio:1.94;border:2px solid var(--ink);border-radius:14px;isolation:isolate;overflow:hidden}
+.snapshot{display:grid;width:100%;aspect-ratio:1.5;grid-template-columns:repeat(3,1fr);overflow:hidden;border-radius:12px;border:2px solid}
+.snapshot button{background:url(town/entry.webp) no-repeat;background-size:300% 200%;box-shadow:inset 0 0 0 1.5px var(--paper);transition:box-shadow .2s;border:0;border-radius:0}
+.snapshot button[aria-pressed=true]{box-shadow:inset 0 0 0 5px var(--red);filter:brightness(1.1)}
+.sample button,.sample button:disabled{opacity:1;filter:none;box-shadow:none}
+.pipeline{display:flex;align-items:center;width:100%;border-radius:15px;background:#eee7d2;overflow:hidden}
+.pipeline>div{display:grid;grid-template-columns:repeat(3,1fr);width:64%}
+.pipeline button{background:#fff8e7;border:0;border-radius:0;box-shadow:inset 0 0 0 1px #d1c9ad;aspect-ratio:1;position:relative;overflow:hidden;padding:0}
+.pipeline button svg{transition:transform .22s}
+.pipeline button:hover{background:#fff1c2}
+.flow{stroke:#d38143;transition:stroke .24s}
+.wet .flow{stroke:#2ba7c1}
+.pipeline span{width:18%;position:relative;font-size:clamp(10px,.66em,17px);font-weight:750;text-align:center;padding-bottom:1.8em}
+.pipeline span:first-child{transform:translateY(-52%)}
+.pipeline span:last-child{transform:translateY(52%)}
+.pipeline span:after{content:'';position:absolute;background:#39a9c0;top:50%;width:86%;height:1.34em;border:2px solid var(--ink);right:0;border-right:0;border-radius:10px 0 0 10px}
+.pipeline span:last-child:after{left:0;right:auto;border:2px solid var(--ink);border-left:0;border-radius:0 10px 10px 0;background:#d38143}
+.full .pipeline span:last-child:after{background:#39a9c0}
+.quay{background:url(town/quay.webp) center 65%/cover}
+.park{background:#f2d99e url(town/cats.webp) center/contain no-repeat}
+.photo button:not(.ball){position:absolute;translate:-50% -50%;width:17%;min-width:43px;aspect-ratio:1;background:transparent;border:0;padding:0;color:#eee2c0}
+.photo button.lit{color:#ffd326;cursor:default;filter:drop-shadow(0 0 5px #ffe85f)}
+.quay button.lit:before{content:'';position:absolute;inset:-12%;background:radial-gradient(#fff7c1 5%,#ffce30a6 35%,transparent 67%);z-index:-1}
+.park button svg{width:66%;height:66%;margin:auto;transition:transform .26s}
+.park button.lit svg{transform:scale(1.25) translateY(-10%)}
+.park button.lit:after{content:'✓';position:absolute;top:-23%;left:35%;background:#00695e;border-radius:50%;color:white;font-size:.7em;font-weight:800;width:1.6em;line-height:1.6}
+.ring{background:radial-gradient(ellipse at 50% 110%,#f7c066 0 22%,transparent 22.5%),repeating-conic-gradient(from -11deg at 50% 100%,#106e64 0 14deg,#095e57 14deg 28deg)}
+.ball{position:absolute;width:20%;min-width:44px;aspect-ratio:1;border-radius:50%;left:4%;bottom:9%;border:0;padding:0;background:transparent;animation:throwing 2.45s linear infinite alternate}
+.ball i{display:block;margin:auto;width:84%;height:84%;border:2px solid var(--ink);border-radius:50%;background:radial-gradient(circle at 30% 23%,#fff7db 0 7%,transparent 8%),linear-gradient(36deg,var(--tone,#fb542a) 39%,#ffefb1 40% 59%,var(--tone,#fb542a) 60%);box-shadow:1px 3px 0 #1d17233c;pointer-events:none}
+.ball.b1{--tone:#ffae1e;animation-name:throwback;animation-duration:2.1s}
+.ball.b2{--tone:#77bbcb;animation-name:throwlast;animation-duration:1.87s}
+@keyframes throwing{0%{left:4%;bottom:9%}25%{bottom:43%}50%{left:40%;bottom:55%}75%{bottom:43%}100%{left:76%;bottom:9%}}
+@keyframes throwback{0%{left:76%;bottom:9%}25%{bottom:43%}50%{left:40%;bottom:55%}75%{bottom:43%}100%{left:4%;bottom:9%}}
+@keyframes throwlast{0%{left:31%;bottom:53%}50%{left:4%;bottom:8%}100%{left:76%;bottom:27%}}
+.stop .ball{animation-play-state:paused}
+@media(orientation:portrait){.toy{max-width:min(100%,31dvh)}.toy:not(.postcard){max-width:min(100%,38dvh)}.pipeline span:first-child{transform:translateY(-37%)}.pipeline span:last-child{transform:translateY(37%)}}
+@media(max-height:650px){.toy{gap:.33em}.toy .sub{font-size:.78em}.puzzle:has(.toy){gap:7px}.puzzle:has(.toy) h2{font-size:1.15em}.hint{font-size:.77em!important}}
+
+/* Stay clear of the treetops and pavement, including in compact portrait mode. */
+#app[data-water] .brand{background:var(--paper);box-shadow:0 0 0 .42em var(--paper);border-radius:7px}
+@media(orientation:portrait){#app[data-water] .brand{box-shadow:0 0 0 .17em var(--paper)}}
+.pipeline span{display:flex;justify-content:center;align-items:center;align-self:stretch;transform:none!important;padding:0}
+
+.pipeline span:first-child{padding-bottom:0;display:block;padding-top:6%}
+.pipeline span:last-child{display:block;padding-top:28%}
+.pipeline span:first-child:after{top:25%;transform:translateY(-50%)}
+.pipeline span:last-child:after{top:75%;transform:translateY(-50%)}
+@media(max-width:760px){.pipeline span:first-child{padding-top:2%}.pipeline span:last-child{padding-top:23%}}
+.park button svg{width:52%;height:52%}
+.park button:not(.lit) svg{clip-path:inset(0 0 17%)}
+.park button.lit svg{transform:translateY(-18%) scale(1.34)}

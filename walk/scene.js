@@ -80,8 +80,8 @@ function fair(g,W,H,t,won,delta){
  g.restore();g.restore()
 }
 const pics=new Map(),rigs=new Map(),painted={};
-const src=(key,friend=false)=>{if(!pics.has(key))pics.set(key,image((friend?'friends/':'town/')+key+'.webp'));return pics.get(key)};
-function prime(i){const o=route[i];if(!o)return;src(o.guest,true);if(o.id!=='wheel')src(o.id)}
+const src=(key,friend=false)=>{if(!pics.has(key))pics.set(key,image((friend?'cast/':'town/')+key+'.webp'));return pics.get(key)};
+function prime(i){const o=route[i];if(!o)return;src(o.guest,true);if(o.id!=='wheel')src(o.id==='bridge'?'entry':o.id==='river'?'quay':o.id)}
 prime(0);src('trees');src('row');
 const safe=im=>im.decode().catch(()=>null);
 const ready=Promise.all([Puppet.ready,safe(src('bath')),safe(src(0,true)),safe(src('trees')),safe(src('row'))]);
@@ -226,17 +226,65 @@ const offset={0:.018,2:0,3:.004,4:0,5:0,6:0,8:.002,11:.032,12:.02,14:.006,15:.01
 let readyK=false;Puppet.ready.then(()=>{readyK=true});
 const geometry=(view)=>{
  let intro=view==='intro',trav=view==='travel';
- let y=H*(M?(intro?.655:trav?.607:(compact?.441:.454)):(intro?.743:.75)),x=W*(M?.5:intro?.723:trav?.50:W/H<1.41?.272:.288);
+ let y=H*(M?(intro?.655:trav?.607:(compact?.427:.436)):(intro?.743:.75)),x=W*(M?.5:intro?.723:trav?.50:W/H<1.41?.272:.288);
  let bh=M?(intro?Math.min(H*.278,W*.53):trav?Math.min(H*.338,W*.638):Math.min(H*(compact?.254:.288),W*.531)):H*(intro?.526:.516);
  let h=M?Math.min(H*(intro?.238:trav?.298:.213),W*.449):Math.min(H*(intro?.492:.458),W*(intro?.31:.286));
  let base=y+Math.max(h*(M?.198:.21),S*13);
- if(M&&!intro&&!trav)base=Math.min(H*(compact?.469:.493),base);
+ if(M&&!intro&&!trav)base=Math.min(H*(compact?.453:.472),base);
  let maxW=M?.814*W:intro?.476*W:W/H<1.41?.455*W:.478*W;
  let dx=M?Math.min(W*.277,.445*maxW):Math.min(.364*maxW,.328*H);
  let world=h/535*1200;let stride=Math.ceil((W*.7+maxW*.44)/(world*.25))*world*.25;
  return {x,y,base,h,bh,dx,maxW,stride,world,step:300*stride/world}
 };
 let clocks=new Map();
+// Two riverbank paintings share the pavement line. A feathered wipe follows the walker.
+const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+let bankLayer=document.createElement('canvas'),bank=bankLayer.getContext('2d');
+function riverside(pos,t,y,focus,base){
+ if(pos<=5.12||pos>=7.89)return;
+ const amount=smooth((pos-5.12)/.77)*smooth((7.89-pos)/.80);
+ if(bankLayer.width!==canvas.width||bankLayer.height!==canvas.height){bankLayer.width=canvas.width;bankLayer.height=canvas.height}
+ bank.setTransform(ratio,0,0,ratio,0,0);
+ const cross=smooth((pos-6.03)/.94);
+ function paint(key,r,opacity){
+   if(opacity<=0)return;
+   const img=src(key);if(!img.naturalWidth||!img.complete)return;
+   bank.clearRect(0,0,W,H);
+   const h=y/.773,w=h*1.5,cx=focus+(r?.042:0)*W;
+   const dx=(r?.37:.57),px=Math.min(0,Math.max(Math.min(0,W*.55-w),cx-w*dx+(r?7-pos:6-pos)*W*.38));
+   const ext=px+w;
+   bank.drawImage(img,px,0,w,h);
+   for(let X=ext-.7,a=1;X<W;X+=w-.7,a*=-1){
+     bank.save();bank.translate(a>0?X+w:X,0);bank.scale(-a,1);bank.drawImage(img,0,0,w,h);bank.restore()
+   }
+   if(h<H){
+    let g=bank.createLinearGradient(0,h*.93,0,h+H*.19);
+    g.addColorStop(0,'#f4d9af00');g.addColorStop(.26,'#f4d9af');g.addColorStop(1,'#f5c480');
+    bank.fillStyle=g;bank.fillRect(0,h*.93,W,H-h*.93)
+   }
+   for(let j=0;j<39;j++){
+    const q=frac(j*.73415+t*.021),v=frac(j*.3957),a=(.3+.7*Math.sin(t*1.38+j*2.7))**2;
+    const x=px+w*(r?.014+q*.37:(j%2?.06+q*.19:.867+q*.119)),yy=h*(r?.437+(.22-.17*q)*v:.609+v*.142);
+    oval(bank,x,yy,(.006+.012*v)*w,.0016*h,'rgba(255,244,187,'+(.84*a)+')');
+   }
+   if(!r){for(let side of [.27,.835])glimmer(bank,px+w*side,h*.28,11*S,.51+.38*Math.sin(t*1.31+side*7))}
+   if(!M){
+    const cream=bank.createLinearGradient(W*.49,0,Math.min(W*.8,ext),0);
+    cream.addColorStop(0,'#fcf7e800');cream.addColorStop(.74,'#fcf7e8f3');cream.addColorStop(1,'#fcf7e8');
+    bank.fillStyle=cream;bank.fillRect(W*.49,0,W*.51,H);
+   }
+   // The river enters from the right, then the walking path returns to town.
+   const wipe=r?cross:1;
+   if(wipe<1){
+     let edge=W*(1.22-1.44*wipe),a=bank.createLinearGradient(edge-.21*W,0,edge+.21*W,0);
+     a.addColorStop(0,'#0000');a.addColorStop(1,'#000');bank.globalCompositeOperation='destination-in';
+     bank.fillStyle=a;bank.fillRect(0,0,W,H);bank.globalCompositeOperation='source-over'
+   }
+   c.save();c.globalAlpha=opacity;c.drawImage(bankLayer,0,0,W,H);c.restore()
+ }
+ if(cross<1)paint('entry',false,amount);
+ if(cross>0)paint('quay',true,amount)
+}
 function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
  let intro=view==='intro',trav=view==='travel',r=route[i],z=geometry(trav?'talk':view),{x,y,h,bh,base,dx,stride,maxW}=z;
  const pan=trav&&!calm?Math.sin(pi*frac(pos))**2:0;
@@ -248,6 +296,7 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
  c.lineJoin='round';c.lineCap='round';c.globalAlpha=1;
  let evening=intro?0:clamp((pos-10)/3,0,1);
  plateau(c,sceneX,y,p,1,alt,intro,evening,S,calm);
+ if(!intro)riverside(pos,alt,y,sceneX,base);
  const indices=intro?[0]:[Math.floor(pos)-1,Math.floor(pos),Math.floor(pos)+1,Math.floor(pos)+2].filter(n=>n>=0&&n<route.length);
  const actors=[];
  for(let n of indices){
@@ -256,17 +305,14 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
    if(u+bw*.7<0||u-bw*.7>W)continue;
    if(!trav&&n!==i)continue;
    prime(n);
-   if(!intro&&trav&&n<route.length-1){let garden=src('trees'),V=stride-bw-18*S,gw=Math.min(V,bw*.76);if(garden.naturalWidth&&gw>0)c.drawImage(garden,u+stride*.52-gw*.5,y+2-gw*.519,gw,gw*.519)}
-   oval(c,u,y+1.6*S,bw*.513,Math.max(2,S*8),'#62381935');
-   props(c,u,y,bw,vh,obj,alt,solved>n,calm?5:n===i&&view==='reward'?age:6,S);
-   if(!intro&&['river','bridge'].includes(obj.id)){
-      for(let j=0;j<6;j++){
-         let q=frac(alt*.085+j*.3),u0=u+bw*(q-.5);line(c,u0,y-S*1.2,u0+4*S,y-S,'#faf5dd',S*1.4)
-      }
+   if(!intro&&trav&&n<route.length-1&&(n<5||n>=8)){let garden=src('trees'),V=stride-bw-18*S,gw=Math.min(V,bw*.76);if(garden.naturalWidth&&gw>0)c.drawImage(garden,u+stride*.52-gw*.5,y+2-gw*.519,gw,gw*.519)}
+   if(n!==6&&n!==7){
+    oval(c,u,y+1.6*S,bw*.513,Math.max(2,S*8),'#62381935');
+    props(c,u,y,bw,vh,obj,alt,solved>n,calm?5:n===i&&view==='reward'?age:6,S);
    }
-   let gx=u+dx-(M?0:.009*W),gy=base-(obj.guest===8?-.009:.005)*h;
+   let gx=u+dx-(M?0:.009*W),gy=base+({0:.013,2:.012,3:.013,4:.009,5:.006,6:.009,8:.009,9:.011,10:.012,12:.01,14:.01,15:.012,17:.013,19:.014,20:.01}[obj.guest]||0)*h;
    let hh=obj.size*h*(intro?1.034:1);
-   if(obj.guest===0&&intro)hh=h*.73;
+   if(obj.guest===0&&intro)hh=h*.80;
    actors.push({obj,gx,gy,hh,n});
  }
  for(let {obj,gx,gy,hh,n} of actors){
@@ -274,28 +320,10 @@ function draw({view,pos,i,t,age,calm,move,solved,dist,talk,angle,elapsed}){
     let active=Math.abs(n-pos)<.68;
     let rig=getActor(obj.guest,alt,active,calm);if(!rig)continue;
     let f=rig.canvas;
-    let raw=rig.simple||obj.guest===11,mat=obj.guest===9&&!rig.simple,pad=mat?1430/1307:raw?1:1.18;
-    let sh=hh*pad,sw=sh*f.width/f.height;
-    let yoffset=mat?23/1307:raw?offset[obj.guest]:.09+(offset[obj.guest]||0);
-    let shadowR=Math.min(sw*.38,h*.329);
-    oval(c,gx,gy+S*1.2,shadowR,Math.max(2.5,h*.019),'#83472e41');
-    if(obj.id==='river'){
-       c.save();c.translate(gx,gy);c.scale(hh/300,hh/300);
-       // A cut-granite mooring at the waterline supports the seated mermaid.
-       oval(c,-4,-2,140,19,'#3c9690');oval(c,18,-3,107,13,'#206962');
-       fill(c,'M-38 -120L-25 -134L71 -132L89 -123L93 -9L66 2L-40 -4Z','#9b6649');
-       fill(c,'M-37 -117L67 -112L69 1L-39 -4Z','#d89e68');
-       fill(c,'M-32 -110L68 -108L66 -91L-35 -94Z','#b87b50');
-       fill(c,'M-46 -105L-47 -125L-26 -140L79 -138L98 -127L98 -110L72 -102Z','#e7b77f');
-       fill(c,'M-46 -125L-26 -140L80 -138L98 -127L71 -118Z','#fbe1ac');
-       fill(c,'M71 -118L98 -127L98 -110L72 -102Z','#ab6d46');
-       stroke(c,'M-45 -122L71 -117L98 -125 M-39 -70L68 -66L89 -74 M-39 -36L69 -32L92 -40 M26 -67V-33 M-5 -69V-103 M43 -33V-2','#825036',2);
-       stroke(c,'M-27 -64L66 -61 M-23 -30L67 -28 M-39 -116L60 -112 M78 -45L85 -48','#ffda99',2.6);
-       oval(c,9,-123,50,8,'#69322265');
-       for(let j=0;j<4;j++){let x0=-115+j*54+Math.sin(alt*2+j)*7;oval(c,x0,5+(j%2)*5,14+j,1.4,light)}
-       c.restore()
-    }
-    c.save();c.translate(gx,gy);c.scale(obj.flip?-1:1,1);c.drawImage(f,-sw/2,-sh+hh*yoffset,sw,sh);c.restore();
+    const sw=hh*f.width/f.height,footY=gy-(obj.id==='river'?.16:0)*hh;
+    oval(c,gx,footY+S*1.2,Math.min(sw*.4,h*.329),Math.max(2.5,h*.019),'#73442446');
+    c.save();c.translate(gx,gy);c.scale(obj.flip?-1:1,1);
+    c.drawImage(f,-sw/2,-hh,sw,hh);c.restore();
     if(!calm&&!trav&&!intro&&n===i&&view==='talk'&&age>=talk){
      for(let j=0;j<3;j++){let u=frac((alt+j*.48)*.77);c.save();c.globalAlpha=Math.sin(pi*u)*.92;c.translate(gx-hh*(.36+.16*u),gy-hh*(.83+.15*u)+j*4*S);c.rotate(-.83+j*.42);line(c,0,0,0,-7*S,red,2.3*S);c.restore()}
     }

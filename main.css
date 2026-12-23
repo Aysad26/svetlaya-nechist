@@ -49,7 +49,7 @@ h1{letter-spacing:-.048em}
 .stops button{padding:.75em 1em;border-radius:4em;background:var(--paper);font-size:clamp(12px,1.08vw,21px);font-weight:600}
 .stops span{margin-right:.5em;opacity:.72}
 .stops button.active,.stops button:hover{background:var(--ink);color:var(--paper)}
-.bubble{position:absolute;z-index:4;display:flex;align-items:center;gap:1em;background:var(--paper);padding:1.15em;border-radius:1.4em;width:min(34vw,440px);translate:clamp(35px,3.8vw,56px) -50%;box-shadow:0 8px 26px #432b2240;pointer-events:none;text-align:left;font-size:clamp(13px,1.06vw,18px)}
+.bubble{position:absolute;z-index:4;display:flex;align-items:center;gap:1em;background:var(--paper);padding:1.15em;border-radius:1.4em;width:min(26.2vw,435px);translate:clamp(35px,3.8vw,56px) -50%;box-shadow:0 8px 26px #432b2240;pointer-events:none;text-align:left;font-size:clamp(13px,1.06vw,18px)}
 .bubble.west{translate:calc(-100% - clamp(35px,3.8vw,56px)) -50%}
 #map .bubble img{width:23%}
 .bubble h3{font-size:1.4em;letter-spacing:-.035em;line-height:1.07}
@@ -291,3 +291,57 @@ html.navigating:not(.paused){scroll-behavior:smooth}
 .skyPrint path{animation:glowInk 4.7s ease-in-out infinite}
 @keyframes glowInk{0%,100%{opacity:.79}55%{opacity:1}}
 .actor canvas.hair,.kiki canvas.hair{filter:none;pointer-events:none}
+
+/* The page turn is cut from the same sheet at every size. */
+:root{--edge:clamp(11px,3.65vw,84px)}
+#places:after{background:var(--paper)}
+.river{height:clamp(25px,6.4vw,130px)}
+#map .bath-map{position:absolute;width:13.6%;height:auto;left:66.4%;top:59%;pointer-events:none;filter:drop-shadow(1px 4px 1px #572c1136)}
+.stops{flex-wrap:wrap;max-width:min(78vw,1300px);margin-inline:auto;gap:.63em}
+.stops button{padding:.73em 1.07em}
+.bubble{z-index:10;pointer-events:auto;translate:none;box-shadow:0 7px 27px #492c274a}
+#map .bubble img{height:8.8em;object-fit:contain;align-self:center}
+.bubble div{min-width:0}
+.bubble h3,.location h3{overflow-wrap:break-word;text-wrap:balance}
+.watch,.location .watch{display:inline-flex;width:auto;height:auto;justify-content:center;align-items:center;gap:.42em;padding:.8em 1.15em;border:0;font:bold 1em/1.15 Golos,sans-serif;border-radius:3em;color:white;background:var(--action);margin-top:.9em;transition:background .2s}
+.watch:hover,.location .watch:hover{background:var(--ink);color:white}
+.watch svg,.location .watch svg{fill:currentColor;width:1.08em;height:1.08em}
+.location .watch{font-size:14px;min-height:44px}
+.location div{min-width:0}
+#cinema{border:none;border-radius:26px;background:#112c33;color:var(--paper);max-width:none;max-height:98dvh;padding:0;width:min(94vw,49vh,490px);overflow-y:auto}
+#cinema::backdrop{background:#06191edb;backdrop-filter:blur(6px)}
+.reel{display:flex;flex-direction:column;align-items:stretch}
+.film-head{display:flex;justify-content:space-between;gap:15px;align-items:center;padding:10px 12px 10px 20px}
+.film-head h3{font:700 clamp(16px,2.3vh,21px)/1.1 Golos,sans-serif}
+.film-head button{flex:none;color:var(--paper);border:1px solid;border-radius:100%;font:400 29px/1 sans-serif;width:42px;height:42px;display:grid;place-items:center}
+#cinema video{display:block;background:#071419;aspect-ratio:9/16;max-height:calc(94dvh - 114px);width:100%;object-fit:contain}
+#film-original{padding:14px 8px;font-size:14px;text-align:center;color:inherit;text-decoration:underline;text-underline-offset:3px}
+html:has(#cinema[open]){overflow:hidden}
+#invite{isolation:isolate;background:var(--paper);margin-top:-1px;display:flex;align-items:center;justify-content:center;gap:3.7vw;padding:3% 5% 0}
+#invite:after{content:'';position:absolute;bottom:-2px;left:-1px;right:-1px;height:var(--edge);background:#162e42;clip-path:var(--ridge);pointer-events:none;z-index:3}
+.atlas-girl{position:relative;width:min(46vw,850px);flex:none;aspect-ratio:1;align-self:flex-end}
+.atlas-girl:before{content:"";position:absolute;inset:6% 2% 2% 4%;background:#ffb449;border-radius:52% 48% 47% 53% / 54% 53% 47% 46%;rotate:-9deg}
+.atlas-girl img,.guide-wink{position:absolute;inset:0;height:100%;width:100%;display:block}
+.eyelid{transform-origin:733px 243px;animation:know 5.3s ease-in-out infinite}
+@keyframes know{0%,24%,37%,100%{transform:scaleY(.02);opacity:0}26%,35%{opacity:1;transform:scaleY(1)}}
+.paused .eyelid{opacity:0!important;animation:none}
+.callout{width:min(40vw,750px);padding-block:4vw 7vw}
+#invite .cta{margin:1.35em 0 0}
+#invite h2{font-size:min(5.36vw,105px);line-height:1.06;letter-spacing:-.025em}
+#invite p{max-width:36ch;line-height:1.43;margin-top:1.16em;font-size:clamp(16px,1.45vw,28px)}
+@media(max-width:760px){
+ .river:after{background-size:100% 100%;background:repeating-radial-gradient(ellipse at 60% -120%,transparent 0 4vw,#85c8ae 4.1vw 4.6vw,transparent 4.7vw 8.9vw)}
+ #map:before,#map:after{clip-path:polygon(0 65%,7% 25%,14% 64%,23% 28%,31% 61%,39% 20%,46% 53%,52% 29%,60% 60%,66% 21%,74% 48%,82% 22%,89% 66%,96% 27%,100% 49%,100% 100%,0 100%)}
+ #invite{flex-direction:column-reverse;padding:13vw 4vw 0;gap:7vw}
+ #invite .callout{padding:0;width:100%;text-align:center}
+ #invite .cta{margin-inline:auto}
+ #invite p{margin-inline:auto;max-width:34ch}
+ #invite h2{font-size:10.4vw}
+ #invite .atlas-girl{width:min(89vw,440px);align-self:center}
+ .location h3{font-size:clamp(20px,5vw,30px)}
+ .location button:not(.watch){width:40px;height:40px}
+ .location{gap:7px}
+}
+@media(max-width:380px){.location .watch{padding-inline:.8em;font-size:13px}}
+
+@media(min-width:961px) and (max-width:1179px){#map .bubble img{display:none}.bubble{padding:1em}}
