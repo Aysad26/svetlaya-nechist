@@ -19,10 +19,10 @@ function flecks(el,points){
 }
 flecks($('.moon'),[[65,415,22,'#f3cc74',lightDust[0]],[144,228,14,'#fff9e7',lightDust[1]],[88,613,11,'#fff9e7',lightDust[2]]])
 flecks($('.sun'),[[897,468,20,'#fff9e7',lightDust[0]],[767,145,13,'#fff9e7',lightDust[2]]])
-const layers=$$('[data-depth]');function depth(){if(innerWidth<=960){const btn=$('#motion'),r=btn.getBoundingClientRect();btn.classList.toggle('reading',Array.from(document.querySelectorAll('#world .text,#bio > *, .location,#read .spread,#shelf,#invite .callout')).some(el=>{let b=el.getBoundingClientRect();return b.right>r.left-10&&b.top<r.bottom+12&&b.bottom>r.top-12}))}else $('#motion').classList.remove('reading');if(pause)return;for(let el of layers){let r=el.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;let p=(innerHeight-2*r.top-r.height)/(innerHeight+r.height);el.style.setProperty('--y',Math.min(1,Math.max(-1,p))*Number(el.dataset.depth)*(mobile.matches?.38:1)+'px')}}
+const layers=$$('[data-depth]');function depth(){if(innerWidth<=960){const btn=$('#motion'),r=btn.getBoundingClientRect();btn.classList.toggle('reading',Array.from(document.querySelectorAll('#world .text,#bio > *, #places,#read .spread,#shelf,#invite .callout')).some(el=>{let b=el.getBoundingClientRect();return b.right>r.left-10&&b.top<r.bottom+12&&b.bottom>r.top-12}))}else {const r=$('#motion').getBoundingClientRect(),b=$('#places').getBoundingClientRect();$('#motion').classList.toggle('reading',b.right>r.left-10&&b.top<r.bottom+12&&b.bottom>r.top-12)};if(pause)return;for(let el of layers){let r=el.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;let p=(innerHeight-2*r.top-r.height)/(innerHeight+r.height);el.style.setProperty('--y',Math.min(1,Math.max(-1,p))*Number(el.dataset.depth)*(mobile.matches?.38:1)+'px')}}
 let waiting=false;function onScroll(){if(!waiting){waiting=true;requestAnimationFrame(()=>{depth();waiting=false})}}
 addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);depth()
-for(let btn of document.querySelectorAll('.controls button,.location button,.up')){
+for(let btn of document.querySelectorAll('.controls button,.city-turns button,.up')){
  const rotate=btn.classList.contains('up')?-90:btn.textContent==='←'?180:0
  btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 32 32"><path transform="rotate('+rotate+' 16 16)" stroke-width="2.6" d="M5 16H27M17.5 6L27.5 16L17.5 26" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 }
@@ -75,114 +75,246 @@ function select(i){
 function pair(sel,go){let [l,r]=$$(sel+' button');l.onclick=()=>go(-1);r.onclick=()=>go(1)}
 function swipe(el,cb){let x,y;el.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});el.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-y))cb(dx<0?1:-1)})}
 select(current);pair('#heroes .controls',d=>select(current+d));swipe(cast,d=>select(current+d))
-const places=[[86,16,'Мост Влюблённых','Здесь Хранитель мирит влюблённых. Он мечтает о морозе, когда люди сами потянутся друг к другу за теплом.'],[42,24,'Река Тура','Летом Руська плавает в Туре. Зимой у русалки вместо хвоста появляются крылья. Присмотритесь к белой голубице!'],[16,76,'Сквер сибирских кошек','Золотые котята так смирно сидят на каменных тумбах. Но стоит зазеваться, и вот уже два рыжих хвоста уносят один чебурек.'],[51,39,'Цветной бульвар','За колесом обозрения отыщите фонтан «Времена года». В первой повести у рыжей девицы есть вопросы ко всем четырём изваяниям.'],[13,17,'Профсоюзный мост','У этого моста тоже есть Хранитель. Зовут его Бродник, и с ним лучше не заводить разговор о бывших возлюбленных.']]
-places.push(
- [73,69,'Круглая баня','Кикимора зовёт на чай. Адрес подскажет сама баня. Где ещё в Тюмени увидишь здание в форме шайбы?'],
- [47,12,'Свято-Троицкий монастырь','В 1616 году здесь основали монастырь. А когда появился каменный собор? Послушайте рассказ Милы.'],
- [85,39,'Казённые амбары','В 1702 году здесь возвели амбары. Позже над ними вырос Благовещенский собор. Теперь у моста можно увидеть его макет.']
-)
-places[3][3]='У колеса обозрения есть часы с двенадцатью окошками. Мотя уже ждёт, когда в них покажутся герои сказок.'
-const sources=[["01","https://disk.yandex.ru/d/62rg3D85ujNnKA/01%20%20%20%D0%9A%D0%B8%D0%BA%D0%B8%D0%BC%D0%BE%D1%80%D0%B0%20%20%20%E2%80%A2%20%20%20%D0%9A%D1%80%D1%83%D0%B3%D0%BB%D0%B0%D1%8F%20%D0%B1%D0%B0%D0%BD%D1%8F.mp4"],["04","https://disk.yandex.ru/d/62rg3D85ujNnKA/04%20%20%20%D0%9C%D0%BE%D1%82%D1%8F%20%20%20%E2%80%A2%20%20%20%D0%A6%D0%B2%D0%B5%D1%82%D0%BD%D0%BE%D0%B9%20%D0%B1%D1%83%D0%BB%D1%8C%D0%B2%D0%B0%D1%80.mp4"],["12","https://disk.yandex.ru/d/62rg3D85ujNnKA/12%20%20%20%D0%9C%D0%B8%D0%BB%D0%B0%20%20%20%E2%80%A2%20%20%20%D0%A1%D0%B2%D1%8F%D1%82%D0%BE-%D0%A2%D1%80%D0%BE%D0%B8%D1%86%D0%BA%D0%B8%D0%B9%20%D0%BC%D0%BE%D0%BD%D0%B0%D1%81%D1%82%D1%8B%D1%80%D1%8C.mp4"],["13","https://disk.yandex.ru/d/62rg3D85ujNnKA/13%20%20%20%D0%91%D1%83%D1%81%D0%B5%D1%87%D0%BA%D0%B0%20%20%20%E2%80%A2%20%20%20%D0%9A%D0%B0%D0%B7%D1%91%D0%BD%D0%BD%D1%8B%D0%B5%20%D0%B0%D0%BC%D0%B1%D0%B0%D1%80%D1%8B.mp4"]]
-const movies={3:[1,'Мотя и музыкальные часы'],5:[0,'Кикимора и Круглая баня'],6:[2,'Мила и Свято-Троицкий монастырь'],7:[3,'Бусечка и казённые амбары']}
-const cinema=$('#cinema'),screenFilm=cinema.querySelector('video')
-function openFilm(i){
- if(!movies[i]||cinema.open)return
- const [key,title]=movies[i], [id,backup]=sources[key]
- $('#film-title').textContent=title
- $('#film-original').href=backup
- screenFilm.src='clip-'+id+'.mp4';cinema.showModal()
- screenFilm.play().catch(()=>{})
+// The illustration uses a 2700 × 1250 viewBox. Label anchors can be offset
+// from the buildings so neighbouring streets and bridges remain legible.
+// The episode number belongs to the v9 master, not the order of the stops.
+const places=[
+ {at:[560,167],center:[556,296],guide:2,name:'Мост Влюблённых',desc:'Пока Хранитель мирит влюблённых, Мила и Вадим вспоминают, как у моста появилось имя.',films:[18,19,14]},
+ {at:[788,522],guide:8,name:'Набережная Туры',desc:'Руська зовёт на нижний ярус. Наклонитесь к воде, и, может быть, сама русалка помашет вам в ответ.',films:[2]},
+ {at:[553,561],art:['bath',157],guide:1,name:'Круглая баня',desc:'Кикимора зовёт на чай. Адрес подскажет сама баня. Где ещё в Тюмени увидишь здание в форме шайбы?',films:[1]},
+ {at:[307,482],art:['museum',190],guide:"museum",name:'Музей «Городская Дума»',label:'Городская Дума',desc:'Мамонт Иваныч меряется возрастом с купеческим домом. Самого Иваныча ищите в музее, а нашли его кости у деревни Решетниково.',films:[3]},
+ {at:[410,333],art:[3,100],guide:0,name:'Казённые амбары',label:'Амбары',desc:'Бусечка знает, что прятали под сводами. Амбары и построенный над ними Благовещенский собор утрачены. У моста можно увидеть макет собора.',films:[13]},
+ {at:[188,199],art:['trinity',229],guide:9,name:'Свято-Троицкий монастырь',label:'Монастырь',desc:'В 1616 году здесь основали монастырь. Как он тогда назывался? Послушайте рассказ Милы.',films:[12]},
+ {at:[777,702],art:[6,133],guide:"composer",name:'Старая Тюмень',desc:'По этим улицам Бобр прокладывает маршрут Беринга. А у музыканта есть своя версия о том, где родился Ирвинг Берлин.',films:[7,11]},
+ {at:[1134,666],art:[1,159],guide:9,name:'Дом Буркова',desc:'Мила нашла деревянное кружево на улице Дзержинского. Как думаете, мастер повторил один узор или придумал для каждого окна свой?',films:[9]},
+ {at:[992,827],art:['cats',139],guide:4,name:'Сквер сибирских кошек',label:'Сквер кошек',desc:'Золотые котята так смирно сидят на каменных тумбах. А Йося знает легенду о том, зачем их сородичей позвали в Ленинград.',films:[5]},
+ {at:[1021,1018],art:[8,172],guide:5,name:'Цветной бульвар',desc:'У колеса обозрения есть часы с двенадцатью окошками. Мотя уже ждёт, когда в них покажутся герои сказок.',films:[4]},
+ {at:[1288,853],art:[0,202],guide:14,name:'Центральная площадь',label:'Центральная пл.',desc:'Лиса уже достала протокол. Перед зданием правительства области она проверяет, кто помнит три слова с областного герба.',films:[10]},
+ {at:[1664,1148],art:['theatre',256],guide:0,name:'Большой драматический театр',label:'Драмтеатр',desc:'Бусечка отправилась за кулисы и теперь ищет свой выход. Сколько залов ей придётся обойти?',films:[8]},
+ {at:[1046,422],guide:3,name:'Река Тура',label:'Акулы?',desc:'Болотник разглядывает акулий зуб. Как он оказался под Тюменью, если отсюда до моря так далеко?',films:[6]},
+ {at:[1548,428],art:[2,169],guide:3,name:'Пароходы на Туре',label:'Пароходы',desc:'На Туре пыхтит пароход. Болотник прислушивается и представляет, как гудели тюменские причалы в XIX веке.',films:[15]},
+ {at:[1890,347],guide:13,name:'Профсоюзный мост',desc:'У этого моста тоже есть Хранитель. Зовут его Бродник, и с ним лучше не заводить разговор о бывших возлюбленных.',films:[]},
+ {at:[1844,670],art:['garden',200],guide:9,name:'Загородный сад',desc:'Мила назначила встречу в Александровском саду. Почему мы пришли в Загородный и откуда здесь ананасы?',films:[20,21]},
+ {at:[2124,612],art:[4,193],guide:15,name:'Тюменская судоверфь',label:'Судоверфь',desc:'На правом берегу Туры работал завод № 639. Бобр расскажет, какие катера здесь строили в годы войны.',films:[17]},
+ {at:[2425,1092],art:[5,152],guide:0,name:'Весы «Тюмень»',desc:'На Одесской выпускали знаменитые торговые весы. Бусечка просит полкило конфет и выясняет, куда уезжали сами весы.',films:[16]}
+]
+const films={
+  1:['Кикимора и Круглая баня'],
+  2:['Сколько этажей у реки?'],
+  3:['Я старше этого дома!'],
+  4:['Мотя и музыкальные часы'],
+  5:['Йося и сибирские кошки'],
+  6:['В Сибири были акулы?'],
+  7:['Откуда эта мелодия?', 'Композитор'],
+  8:['Где тут мой выход?'],
+  9:['Кружево из дерева'],
+ 10:['Три слова на гербе'],
+ 11:['Беринг в Тюмени?', 'Беринг'],
+ 12:['Мила и Свято-Троицкий монастырь'],
+ 13:['Бусечка и казённые амбары'],
+ 14:['Какой мост здесь был раньше?', 'Старый мост'],
+ 15:['Кто пыхтит на Туре?'],
+ 16:['Взвесьте мне Тюмень!'],
+ 17:['Морские катера из Сибири?'],
+ 18:['Как поцелуй назвал мост?', 'Поцелуй'],
+ 19:['Дефо здесь проезжал?', 'Дефо'],
+ 20:['Один сад, два имени', 'Два имени'],
+ 21:['Ананасы в Тюмени?', 'Ананасы']
 }
-cinema.querySelector('button').onclick=()=>cinema.close()
+const cinema=$('#cinema'),screenFilm=cinema.querySelector('video')
+const filmList=$('#film-list'),filmLink=$('#film-original'),filmError=$('#film-error')
+let captionsOn=false
+function loadFilm(place,index){
+ const id=n2(place.films[index]),title=films[place.films[index]][0]
+ const path='clip-'+id+'.mp4?v=9'
+ screenFilm.pause()
+ filmError.hidden=true
+ $('#film-location').textContent=place.name+(place.films.length>1?' · '+(index+1)+' из '+place.films.length:'')
+ $('#film-title').textContent=title
+ filmLink.href=path
+ Array.from(filmList.children).forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)))
+ const track=document.createElement('track')
+ track.kind='captions'
+ track.label='Русский'
+ track.srclang='ru'
+ track.src='captions/'+id+'.vtt?v=9'
+ track.default=captionsOn
+ screenFilm.replaceChildren(track)
+ screenFilm.src=path
+ if(captionsOn)track.track.mode='showing'
+ screenFilm.play().catch(()=>{ /* The browser may require its own Play control. */ })
+}
+function openFilm(place,index=0){
+ if(!place.films.length||cinema.open)return
+ filmList.replaceChildren()
+ filmList.hidden=place.films.length===1
+ if(!filmList.hidden)place.films.forEach((key,i)=>{
+  const btn=document.createElement('button')
+  btn.type='button'
+  btn.textContent=films[key][1]
+  btn.title=films[key][0]
+  btn.onclick=()=>loadFilm(place,i)
+  filmList.append(btn)
+ })
+ cinema.showModal()
+ loadFilm(place,index)
+}
+screenFilm.textTracks.onchange=()=>{
+ if(screenFilm.textTracks.length)captionsOn=screenFilm.textTracks[0].mode==='showing'
+}
+screenFilm.onerror=()=>{if(cinema.open&&screenFilm.error)filmError.hidden=false}
+filmLink.onclick=()=>screenFilm.pause()
+cinema.querySelector('.film-close').onclick=()=>cinema.close()
 cinema.onclick=e=>{if(e.target===cinema)cinema.close()}
-cinema.onclose=()=>{screenFilm.pause();screenFilm.removeAttribute('src');screenFilm.load()}
-const map=$('#map'),pan=$('.pan'),locationInfo=$('.location'),pinCoords=[[84,23],[35,29],[14,77],[50,44],[12,21],[73,69],[47,12],[85,39]],guides=[2,8,7,5,13,1,9,0];
-const stops=document.createElement('div')
-stops.className='stops'
-pan.before(stops)
-const bubble=document.createElement('div')
-bubble.className='bubble'
-map.append(bubble)
-let pos=0
-let pins=places.map(([, ,name],i)=>{
- const [x,y]=pinCoords[i],pin=document.createElement('button'),stop=document.createElement('button')
- pin.className='pin'
- pin.style.left=x+'%';pin.style.top=y+'%'
- pin.setAttribute('aria-label',name)
- pin.innerHTML='<span>'+(i+1)+'</span>'
- pin.onclick=stop.onclick=()=>place(i)
- stop.innerHTML='<span>'+n2(i+1)+'</span>'+name
- stops.append(stop);map.append(pin)
+cinema.onclose=()=>{
+ if(cinema.open)return
+ screenFilm.pause()
+ screenFilm.removeAttribute('src')
+ screenFilm.replaceChildren()
+ screenFilm.load()
+}
+const map=$('#map'),pan=$('.city-view'),cityIndex=$('#city-index'),watch=$('.city-actions .watch')
+const citySize=[2700,1250],cityScales=[.34,.46,.59,.73,.88,1.05,1.26,1.55,1.9]
+const startScale=()=>pan.clientWidth<540?3:4
+let zoom=startScale(),pos=0,episode=0
+function onMap(el,x,y,w){
+ el.style.left=x/citySize[0]*100+'%'
+ el.style.top=y/citySize[1]*100+'%'
+ if(w)el.style.width=w/citySize[0]*100+'%'
+}
+function building(kind,x,y,w){
+ const node=document.createElement('span')
+ node.className='city-building'
+ node.setAttribute('aria-hidden','true')
+ onMap(node,x,y,w)
+ if(typeof kind==='number'){
+  node.classList.add('atlas-sprite')
+  node.style.backgroundPosition=(kind%3)*50+'% '+Math.floor(kind/3)*50+'%'
+ }else{
+  const img=new Image()
+  img.loading='lazy'
+  img.alt=''
+  img.draggable=false
+  img.src='walk/town/'+kind+'.webp'
+  node.append(img)
+ }
+ map.append(node)
+ return node
+}
+for(const scenic of [[7,115,396,98],['row',503,821,207],[7,706,966,89],
+ ['trees',1418,303,124],['row',1550,756,170],[7,1754,694,83],
+ ['trees',2030,864,141],[7,2298,786,103],['row',2378,365,158],
+ [7,719,155,81],['trees',381,652,135]])building(...scenic)
+const pins=places.map((stop,i)=>{
+ const {at:[x,y],name,label,art,films:ids}=stop
+ const pin=document.createElement('button')
+ pin.className='city-pin'
+ pin.dataset.index=i
+ pin.setAttribute('aria-label',name+(ids.length?', видео '+ids.length:', история'))
+ pin.title=name
+ const icon=ids.length?'<path d="M7 4 20 12 7 20Z"/>':'<path d="M3 5q5-1 9 2 4-3 9-2v14q-4-1-9 1-4-2-9-1zM12 7v12" fill="none" stroke="currentColor" stroke-width="2"/>'
+ pin.innerHTML='<i><svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg></i>'
+ if(ids.length){
+  const caption=document.createElement('span')
+  caption.textContent=label||name
+  pin.append(caption)
+ }else pin.classList.add('city-story')
+ onMap(pin,x,y)
+ if(art){
+  const house=building(art[0],x,y-8,art[1])
+  house.classList.add('city-hit')
+  house.onclick=()=>place(i)
+ }
+ const opt=new Option(n2(i+1)+' · '+name,String(i))
+ cityIndex.add(opt)
+ pin.onclick=()=>place(i)
+ map.append(pin)
  return pin
 })
-// Keep the active pin next to its bubble without hiding another stop.
-function fitCard(i){
- const w=map.clientWidth,h=map.clientHeight,W=bubble.offsetWidth,H=bubble.offsetHeight
- if(!W||!H)return
- const dots=pinCoords.map(([x,y])=>[w*x/100,h*y/100]),[cx,cy]=dots[i]
- const r=pins[i].offsetWidth/2+7, gap=Math.ceil(r*1.25+8)
- const clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
- let best=Infinity,l=0,t=0
- function consider(a,b,bias){
-  const x=clamp(a,12,w-W-12),y=clamp(b,14,h-H-25)
-  const d=Math.hypot(cx-clamp(cx,x,x+W),cy-clamp(cy,y,y+H))
-  let cost=bias+Math.hypot(cx-x-W/2,cy-y-H/2)*.1+Math.max(0,d-gap)*.7
-  dots.forEach(([px,py],j)=>{
-   const distance=Math.hypot(px-clamp(px,x,x+W),py-clamp(py,y,y+H))
-   const overlap=(j===i?gap-1:r+3)-distance
-   if(overlap>0)cost+=j===i?100000+5000*overlap:1000+120*overlap
-  })
-  if(cost<best){best=cost;l=x;t=y}
- }
- for(let n=0;n<=24;n++){
-  const f=n/24,off=Math.abs(f-.5)*22
-  consider(cx+gap,cy-H*f,off+(cx>w*.55?6:0))
-  consider(cx-gap-W,cy-H*f,off+(cx>w*.55?0:6))
-  consider(cx-W*f,cy+gap+9,off+19)
-  consider(cx-W*f,cy-gap-H,off+19)
- }
- if(best>=1000){
-  const xx=[12,w-W-12,cx-W/2],yy=[14,h-H-25,cy-H/2]
-  dots.forEach(([px,py],j)=>{
-   const v=j===i?gap:r+5
-   xx.push(px+v,px-W-v)
-   yy.push(py+v+9,py-H-v)
-  })
-  for(const a of xx)for(const b of yy)consider(a,b,25)
- }
- bubble.style.left=l+'px';bubble.style.top=t+'px'
+const cityCoords=(x,y)=>[x*map.clientWidth/citySize[0],y*map.clientHeight/citySize[1]]
+function moveMap([x,y],direct){
+ const [left,top]=cityCoords(x,y)
+ pan.scrollTo({left:left-pan.clientWidth/2,top:top-pan.clientHeight/2,behavior:direct||pause?'instant':'smooth'})
 }
-function place(i,first=false){
+function centerPlace(direct=false){
+ const stop=places[pos]
+ moveMap(stop.center||[stop.at[0],stop.at[1]-(stop.art?44:0)],direct)
+}
+function place(i,direct=false,key=0){
  pos=(i+places.length)%places.length
- pins.forEach((p,j)=>{for(let el of [p,stops.children[j]]){el.classList.toggle('active',pos===j);el.setAttribute('aria-pressed',j===pos)}})
- let [x,y]=pinCoords[pos],[,,name,desc]=places[pos]
- const watch=movies[pos]?'<button class="watch" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3L21 12 5 21Z"/></svg>Смотреть видео</button>':''
- const copy='<h3>'+name+'</h3><p>'+desc+'</p>'+watch
- bubble.innerHTML='<img alt="" src="'+portraitURL(guides[pos])+'"><div>'+copy+'</div>'
- $('#place').innerHTML='<small>'+n2(pos+1)+' / '+n2(places.length)+'</small>'+copy
- for(const btn of document.querySelectorAll('#places .watch'))btn.onclick=()=>openFilm(pos)
- fitCard(pos)
- pan.scrollTo({left:pan.scrollWidth*x/100-pan.clientWidth/2,behavior:first||pause?'instant':'smooth'})
- if(!pause&&!first)bubble.animate([{opacity:0,scale:.94},{opacity:1,scale:1}],{duration:280,easing:'ease-out'})
+ const stop=places[pos],ids=stop.films
+ episode=Math.max(0,ids.indexOf(key))
+ cityIndex.value=String(pos)
+ for(const [id,pin] of pins.entries())pin.setAttribute('aria-pressed',String(id===pos))
+ const img=$('.city-art img')
+ img.src=stop.guide==='museum'?'walk/town/museum.webp':stop.guide==='composer'?'walk/cast/23.webp':portraitURL(stop.guide)
+ $('#city-name').textContent=stop.name
+ $('#city-step').textContent='Место '+n2(pos+1)+' из '+places.length
+ $('#city-text').textContent=key&&ids.length>1&&ids.includes(key)?'«'+films[key][0]+'» '+stop.desc:stop.desc
+ watch.hidden=!ids.length
+ watch.querySelector('.film-count').textContent=ids.length>1?ids.length:''
+ watch.setAttribute('aria-label',ids.length?'Смотреть видео «'+films[ids[episode]][0]+'»':'Смотреть видео')
+ const more=$('.city-more')
+ const hero=Number.isInteger(stop.guide)&&stop.guide!==2
+ more.href=hero?'#heroes':'#read'
+ more.textContent=hero?'В галерею · '+people[stop.guide][0]:'Читать фрагмент'
+ more.onclick=()=>{if(hero)select(stop.guide)}
+ centerPlace(direct)
 }
-place(0,true)
-$('.location > .prev-place').onclick=()=>place(pos-1)
-$('.location > .next-place').onclick=()=>place(pos+1)
-map.querySelector('img').draggable=false
+function setZoom(next,reset=false){
+ const cx=(pan.scrollLeft+pan.clientWidth/2)/map.clientWidth,cy=(pan.scrollTop+pan.clientHeight/2)/map.clientHeight
+ zoom=Math.max(0,Math.min(cityScales.length-1,next))
+ const minimum=Math.max(pan.clientWidth/citySize[0],pan.clientHeight/citySize[1])
+ while(zoom<cityScales.length-1&&cityScales[zoom+1]<=minimum)zoom++
+ const scale=Math.max(cityScales[zoom],pan.clientWidth/citySize[0],pan.clientHeight/citySize[1])
+ map.style.width=Math.round(citySize[0]*scale)+'px'
+ map.style.height=Math.round(citySize[1]*scale)+'px'
+ map.style.setProperty('--pin-type',Math.min(18,Math.max(12,scale*16))+'px')
+ map.classList.toggle('city-small',scale<.695)
+ $('#city-plus').disabled=zoom===cityScales.length-1
+ $('#city-minus').disabled=zoom===0||cityScales[zoom]<=Math.max(pan.clientWidth/citySize[0],pan.clientHeight/citySize[1])
+ if(reset)centerPlace(true)
+ else moveMap([cx*citySize[0],cy*citySize[1]],true)
+}
+const requestedClip=Number(new URLSearchParams(location.search).get('clip'))
+const initialStop=places.findIndex(stop=>stop.films.includes(requestedClip))
+setZoom(zoom,true)
+place(Math.max(0,initialStop),true,requestedClip)
+watch.onclick=()=>openFilm(places[pos],episode)
+cityIndex.onchange=()=>place(Number(cityIndex.value))
+$('.prev-place').onclick=()=>place(pos-1)
+$('.next-place').onclick=()=>place(pos+1)
+$('#city-plus').onclick=()=>setZoom(zoom+1)
+$('#city-minus').onclick=()=>setZoom(zoom-1)
+$('#city-center').onclick=()=>setZoom(startScale(),true)
+new ResizeObserver(()=>setZoom(zoom,true)).observe(pan)
+// Native scrolling on touch devices. A mouse can start a two-axis drag
+// anywhere, including over a label, without triggering its click on release.
 let drag=null,blockClick=false
 pan.addEventListener('pointerdown',e=>{
- if(e.pointerType==='touch'||e.button!==0||e.target.closest('.watch'))return
- drag={x:e.clientX,offset:pan.scrollLeft};blockClick=false
+ blockClick=false
+ if(e.pointerType==='touch'||e.button!==0)return
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:pan.scrollLeft,top:pan.scrollTop}
 })
 pan.addEventListener('pointermove',e=>{
- if(!drag||pan.scrollWidth<=pan.clientWidth)return
- let diff=e.clientX-drag.x
- if(Math.abs(diff)>5){pan.setPointerCapture(e.pointerId);pan.scrollLeft=drag.offset-diff;blockClick=true}
+ if(!drag||e.pointerId!==drag.id||!(e.buttons&1))return
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ if(Math.hypot(dx,dy)>5||blockClick){
+  if(!blockClick)pan.setPointerCapture(e.pointerId)
+  blockClick=true
+  pan.scrollTo({left:drag.left-dx,top:drag.top-dy,behavior:'instant'})
+ }
 })
-for(let name of ['pointerup','pointercancel','lostpointercapture'])pan.addEventListener(name,()=>{drag=null;setTimeout(()=>blockClick=false,50)})
-pan.addEventListener('click',e=>{if(blockClick)e.stopPropagation()},true)
-new ResizeObserver(()=>{fitCard(pos);if(pan.scrollWidth>pan.clientWidth)pan.scrollLeft=pan.scrollWidth*pinCoords[pos][0]/100-pan.clientWidth/2}).observe(pan)
-new ResizeObserver(()=>fitCard(pos)).observe(bubble)
+for(const event of ['pointerup','pointercancel','lostpointercapture'])pan.addEventListener(event,()=>{drag=null})
+pan.addEventListener('click',e=>{if(blockClick&&e.detail){e.preventDefault();e.stopPropagation()}blockClick=false},true)
+pan.addEventListener('keydown',e=>{
+ if(e.target!==pan)return
+ const dir={ArrowLeft:[-100,0],ArrowRight:[100,0],ArrowUp:[0,-100],ArrowDown:[0,100]}[e.key]
+ if(!dir)return
+ e.preventDefault()
+ e.stopPropagation()
+ pan.scrollBy(...dir)
+})
 let page=0,changing=false
 const pagesEl=$('#page')
 function showPage(){
@@ -197,7 +329,7 @@ function showPage(){
 }
 function flip(d){let next=page+d*(mobile.matches?1:2);if(changing||next<0||next>=6)return;page=next;if(pause)return showPage();changing=true;let t=$('.turn');t.classList.toggle('reverse',d<0);t.classList.add('flipping');setTimeout(showPage,235);setTimeout(()=>{changing=false;t.classList.remove('flipping')},580)}
 showPage();mobile.addEventListener('change',showPage);pair('#read .controls',flip);swipe($('.spread'),flip)
-document.addEventListener('keydown',e=>{if(cinema.open)return;if(e.key==='Escape')menuOpen(false);if(!['ArrowLeft','ArrowRight'].includes(e.key))return;if(!e.target.closest('#read,#heroes,#places'))return;e.preventDefault();let d=e.key==='ArrowRight'?1:-1;if(e.target.closest('#read'))flip(d);if(e.target.closest('#heroes')){select(current+d);if(e.target.closest('.actor'))actors[current].focus({preventScroll:true})};if(e.target.closest('#places'))place(pos+d)})
+document.addEventListener('keydown',e=>{if(cinema.open||e.target===cityIndex)return;if(e.key==='Escape')menuOpen(false);if(!['ArrowLeft','ArrowRight'].includes(e.key))return;if(!e.target.closest('#read,#heroes,#places'))return;e.preventDefault();let d=e.key==='ArrowRight'?1:-1;if(e.target.closest('#read'))flip(d);if(e.target.closest('#heroes')){select(current+d);if(e.target.closest('.actor'))actors[current].focus({preventScroll:true})};if(e.target.closest('#places'))place(pos+d)})
 const books=[['Хранитель Моста влюблённых','hranitel-mosta-vlublennyh-72820127'],['Голубая кровь','golubaya-krov-73493738'],['По следам Кикиморы','po-sledam-kikimory-74697274'],['Бусечка, Кикимора и прочая нечисть','busechka-kikimora-i-prochaia-nechist-75180863']]
 $('#shelf').innerHTML=books.map(([name,slug],i)=>'<a target="_blank" rel="noopener" href="https://www.litres.ru/book/svetlana-sadyrina/'+slug+'/"><img width="800" height="1200" loading="lazy" src="'+(26+i)+'.webp" alt="'+name+'"><strong>'+(i===3?'Сборник из трёх повестей':name)+'</strong><span>Купить на Литрес ↗</span></a>').join('')
 
@@ -213,7 +345,7 @@ function dove(id){
  layer('near','M0 0H352V243L377 288Q383 336 327 347Q300 352 295 342Q263 352 250 334Q229 339 214 328L210 310H0Z','nearWing')+'</svg>'
 }
 $('.bird').innerHTML=dove('sky')
-map.insertAdjacentHTML('beforeend','<div class="flock" aria-hidden="true">'+dove('water')+'</div>')
+
 
 
 // Each portrait has a separate clock. Only the hero section, the runners,
